@@ -1,2 +1,10 @@
-// For information on how to create your own theme, please refer to:
-// https://ionicframework.com/docs/theming/
+$ivory: #faf8f3;
+$ink: #292823;
+$gold: #816336;
+:root {
+  --ion-background-color: #{$ivory};
+  --ion-text-color: #{$ink};
+  --ion-font-family: 'Helvetica Neue', Arial, sans-serif;
+  --gold: #{$gold};
+  --display: 'Baskerville', 'Times New Roman', serif;
+}

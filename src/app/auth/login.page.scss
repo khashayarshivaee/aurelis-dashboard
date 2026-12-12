@@ -1,0 +1,106 @@
+main {
+  display: grid;
+  grid-template-columns: 46% 1fr;
+  min-height: 100%;
+}
+header,
+section {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 8vh 7%;
+}
+header {
+  flex-direction: column;
+  justify-content: space-between;
+  background: #efe8db;
+}
+svg {
+  color: #a58249;
+  width: min(100%, 52vh);
+  margin: 2rem 0;
+}
+span {
+  font-size: 0.69rem;
+  text-transform: uppercase;
+  letter-spacing: 0.24em;
+  color: var(--gold);
+  font-weight: 600;
+}
+form {
+  width: min(100%, 24rem);
+}
+h1 {
+  margin: 1rem 0 0.75rem;
+}
+p {
+  color: #69635b;
+  margin: 0 0 3rem;
+  line-height: 1.55;
+}
+label {
+  display: block;
+  font-size: 0.875rem;
+  margin: 1.75rem 0 0.6rem;
+  font-weight: 500;
+}
+input {
+  background: transparent;
+  border: 1px solid #aba397;
+  padding: 0.9rem;
+  width: 100%;
+  border-radius: 2px;
+  font: inherit;
+  min-height: 52px;
+  color: inherit;
+}
+.password {
+  position: relative;
+  input {
+    padding-right: 4.2rem;
+  }
+  button {
+    position: absolute;
+    right: 4px;
+    top: 4px;
+    background: none;
+    color: var(--gold);
+    min-height: 44px;
+    padding: 0 0.8rem;
+    font-size: 0.85rem;
+  }
+}
+.primary {
+  margin-top: 2rem;
+}
+small:not(:empty) {
+  display: block;
+  color: #913a28;
+  margin-top: 0.7rem;
+  line-height: 1.5;
+}
+@media (max-width: 760px) {
+  main {
+    display: flex;
+    flex-direction: column;
+  }
+  header {
+    padding: 2rem 0;
+    background: none;
+    gap: 1rem;
+  }
+  svg {
+    order: -1;
+    width: 68px;
+    margin: 0;
+  }
+  header span {
+    display: none;
+  }
+  section {
+    padding: 1rem 7% 3rem;
+  }
+  p {
+    margin-bottom: 2rem;
+  }
+}

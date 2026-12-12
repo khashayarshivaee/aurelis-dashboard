@@ -1,0 +1,70 @@
+<ion-content>
+  <main>
+    <header>
+      <div class="brand">AURELIS</div>
+      <svg viewBox="-200 -240 400 480" aria-hidden="true" fill="none" stroke="currentColor">
+        <defs>
+          <g id="facet">
+            <path d="M0 -216 Q-232 0 0 216 Q232 0 0 -216Z" />
+            <path
+              d="M0 -216 -82 -115 -116 0 -82 115 0 216 82 115 116 0 82 -115Z M0 -216 -59 0 0 216 59 0Z M-82 -115 59 0 -82 115 0 -145 82 115 -59 0 82 -115 0 145Z"
+            />
+          </g>
+        </defs>
+        <g stroke-width=".65">
+          @for(angle of angles;track angle){
+          <ellipse rx="116" ry="216" opacity=".45" [attr.transform]="'rotate('+angle+')'" />
+          }
+          <use href="#facet" />
+          <use href="#facet" transform="scale(.68)" />
+          <circle r="174" stroke-dasharray="1 4" />
+        </g>
+        <path d="M0 -37 Q2 -2 23 0 Q2 2 0 37 Q-2 2 -23 0 Q-2 -2 0 -37" fill="currentColor" />
+      </svg>
+      <span>Fine Jewellery</span>
+    </header>
+    <section>
+      <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+        <span>Private access</span>
+        <h1>Welcome back</h1>
+        <p>Sign in to your AURELIS dashboard.</p>
+        <label for="email">Email address</label>
+        <input
+          id="email"
+          type="email"
+          formControlName="email"
+          autocomplete="username"
+          autocapitalize="none"
+          required
+          [attr.aria-invalid]="fields.email.touched && fields.email.invalid"
+          aria-describedby="email-error"
+        />
+        @if(fields.email.touched && fields.email.invalid){<small id="email-error" role="alert"
+          >Enter a valid email address.</small
+        >}
+        <label for="password">Password</label>
+        <div class="password">
+          <input
+            id="password"
+            [type]="visible()?'text':'password'"
+            formControlName="password"
+            autocomplete="current-password"
+            required
+            [attr.aria-invalid]="fields.password.touched && fields.password.invalid"
+            aria-describedby="password-error"
+          />
+          <button type="button" aria-controls="password" (click)="visible.set(!visible())">
+            {{visible()?'Hide':'Show'}}
+          </button>
+        </div>
+        @if(fields.password.touched && fields.password.invalid){<small id="password-error" role="alert"
+          >Enter your password (up to 1024 characters).</small
+        >}
+        <small role="alert">{{message()}}</small>
+        <button class="primary" type="submit" [disabled]="busy()" aria-live="polite">
+          {{busy()?'Signing in…':'Sign in'}}
+        </button>
+      </form>
+    </section>
+  </main>
+</ion-content>

@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 360 260" stroke="#ad8c52" stroke-width=".75" fill="none">
+ <defs>
+  <g id="cut">
+   <path d="M0 -93 18 -91 35.6 -86 32 -60 22 -52 -11 -55 0 -93 -32 -60 0 -69 32 -60 18 -91 0 -69 -11 -55M0 -69 11 -55 18 -91M11 -55 35.6 -86 22 -52" />
+   <path d="M0 -93 11 -55 -11 -55Z" fill="#c6a976" fill-opacity=".12"/>
+  </g>
+  <g id="pair"><use xlink:href="#cut"/><use xlink:href="#cut" transform="rotate(45)"/></g>
+  <g id="half"><use xlink:href="#pair"/><use xlink:href="#pair" transform="rotate(90)"/></g>
+  <path id="glint" fill="#ad8c52" stroke="none" d="M0 -16Q1 0 10 0Q1 0 0 16Q-1 0 -10 0Q-1 0 0 -16"/>
+ </defs>
+ <g transform="translate(193 130)">
+  <g opacity=".62">
+   <circle r="126" stroke-dasharray="1 4"/>
+   <circle r="151"/>
+   <circle r="156"/>
+   <ellipse rx="201" ry="79" transform="rotate(-32)"/>
+   <ellipse rx="201" ry="83" transform="rotate(-32)"/>
+  </g>
+  <g transform="rotate(11)" fill="#f4eee2">
+   <circle r="96"/>
+   <use xlink:href="#half"/><use xlink:href="#half" transform="rotate(180)"/>
+   <path d="M-11 -55 11 -55 31 -47 47 -31 55 -11 55 11 47 31 31 47 11 55 -11 55 -31 47 -47 31 -55 11 -55 -11 -47 -31 -31 -47Z"/>
+   <path d="M-11 -55 31 -47 55 -11 47 31 11 55 -31 47 -55 11 -47 -31Z M11 -55 47 -31 55 11 31 47 -11 55 -47 31 -55 -11 -31 -47Z" fill="none" opacity=".6"/>
+  </g>
+  <use xlink:href="#glint" x="-112" y="-58"/><use xlink:href="#glint" x="105" y="70"/>
+  <use xlink:href="#glint" transform="translate(-138 -34) scale(.5)"/>
+ </g>
+</svg>

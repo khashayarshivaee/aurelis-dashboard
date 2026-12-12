@@ -1,0 +1,18 @@
+<div class="frame" [class.compact]="compact()">
+  <app-sidebar class="desktop" [compact]="compact()" (collapseChange)="compact.set(!compact())" />
+  <div class="page">
+    <header>
+      <button class="icon-button" (click)="drawer.showModal()" aria-label="Open navigation" aria-haspopup="dialog">
+        <ion-icon [icon]="menu" />
+      </button>
+      <h2>{{ heading() }}</h2>
+      <app-profile />
+    </header>
+    <ion-content
+      ><main><router-outlet (activate)="onPageChange()" /></main
+    ></ion-content>
+  </div>
+</div>
+<dialog #drawer aria-label="Navigation" (pointerdown)="$event.target === drawer && drawer.close()">
+  <app-sidebar [drawer]="true" (dismiss)="drawer.close()" />
+</dialog>

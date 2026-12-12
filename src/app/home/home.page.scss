@@ -1,9 +1,127 @@
-main {
-  max-width: 28rem;
-  margin: 15vh auto;
-  padding: 2rem;
-  text-align: center;
+.welcome,
+article,
+.empty {
+  background: var(--paper);
+  border: 1px solid var(--rule);
+  border-radius: var(--panel-radius);
+}
+.welcome {
+  background: #f4eee2 url('/assets/facets.svg') right center / min(36%, 344px) auto no-repeat;
+  padding: clamp(28px, 3vw, 48px);
+  padding-right: 36%;
+}
+h1 {
+  font-size: clamp(2.35rem, 3.8vw, 3.7rem);
+  margin: 14px 0 24px;
+  overflow-wrap: anywhere;
+}
+em {
+  color: var(--gold);
+  font-style: normal;
+}
+button,
+.status,
+span {
+  display: flex;
+  align-items: center;
 }
 button {
-  margin-top: 2rem;
+  gap: 12px;
+  font-weight: 600;
+  font-size: 0.85rem;
+  min-height: 44px;
+  border-bottom: 1px solid #bba67e;
+}
+button:hover {
+  color: var(--gold);
+}
+button ion-icon {
+  font-size: 17px;
+}
+h2 {
+  font-size: 1.9rem;
+  margin: 32px 0 16px;
+}
+.modules {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 16px;
+}
+article {
+  padding: clamp(16px, 1.55vw, 26px);
+}
+.status {
+  justify-content: space-between;
+  color: var(--gold);
+  gap: 8px;
+}
+ion-icon {
+  font-size: 26px;
+  color: var(--gold);
+}
+span {
+  gap: 5px;
+  font-size: 0.68rem;
+  color: var(--muted);
+}
+span ion-icon {
+  font-size: 13px;
+  color: inherit;
+}
+h3 {
+  font-size: 1.57rem;
+  margin: 28px 0 6px;
+}
+p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.8rem;
+  line-height: 1.6;
+}
+.empty {
+  text-align: center;
+  padding: 30px 12px;
+}
+.empty h3 {
+  margin-top: 8px;
+  font-size: 1.4rem;
+}
+@media (max-width: 1180px) {
+  .modules {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+@media (max-width: 900px) {
+  .welcome {
+    background-size: 39% auto;
+  }
+}
+@media (max-width: 640px) {
+  .welcome {
+    background-size: 148px auto;
+    background-position: right -44px top -36px;
+    padding: 24px;
+  }
+  h1 {
+    max-width: 85%;
+    font-size: 2.25rem;
+  }
+  .modules {
+    gap: 10px;
+  }
+  article {
+    padding: 14px;
+  }
+  h3 {
+    font-size: 1.35rem;
+    margin-top: 18px;
+  }
+  span ion-icon {
+    display: none;
+  }
+}
+@media (max-width: 365px) {
+  .modules {
+    grid-template-columns: 1fr;
+  }
 }

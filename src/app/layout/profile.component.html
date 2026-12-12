@@ -1,0 +1,21 @@
+@if (auth.user(); as user) {
+  <button class="trigger" popovertarget="account-panel" [attr.aria-label]="'Profile menu for ' + user.name">
+    <span class="avatar">{{ initials() }}</span>
+    <span class="identity"
+      ><strong>{{ user.name }}</strong
+      ><small>{{ user.role }}</small></span
+    >
+    <ion-icon [icon]="icons.chevronDownOutline" />
+  </button>
+  <section popover="auto" id="account-panel" aria-label="Your profile">
+    <strong>{{ user.name }}</strong>
+    <small>{{ user.role }}</small>
+    <p>{{ user.email }}</p>
+    <button class="exit" (click)="logout()" [disabled]="busy()">
+      <ion-icon [icon]="icons.logOutOutline" />{{ busy() ? 'Signing out…' : 'Sign out' }}
+    </button>
+    @if (error()) {
+      <p role="alert">{{ error() }}</p>
+    }
+  </section>
+}

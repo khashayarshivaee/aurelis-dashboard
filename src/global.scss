@@ -91,3 +91,38 @@ h1 {
   outline: 2px solid var(--gold);
   outline-offset: 3px;
 }
+
+app-shell {
+  button {
+    color: inherit;
+    background: none;
+    padding: 0;
+    cursor: pointer;
+  }
+  button:disabled {
+    cursor: default;
+  }
+  ion-icon {
+    flex: none;
+    font-size: 20px;
+    --ionicon-stroke-width: 1.5rem;
+    pointer-events: none;
+  }
+  .eyebrow {
+    font-size: 0.66rem;
+    font-weight: 700;
+    letter-spacing: 0.17em;
+    text-transform: uppercase;
+    color: var(--gold);
+  }
+  .icon-button {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+  }
+  .icon-button:hover {
+    background: var(--champagne);
+  }
+}

@@ -1,0 +1,46 @@
+@let overview = state();
+<section aria-label="Overview statistics" aria-live="polite" [attr.aria-busy]="overview.status === 'loading'">
+  @if (overview.status === 'error') {
+    <div class="notice">
+      <p role="alert">{{ overview.message }}</p>
+      <button (click)="retry.next()">Try again</button>
+    </div>
+  } @else {
+    <div class="statistics">
+      <article>
+        <ion-icon [icon]="icons.globeOutline" aria-hidden="true" />
+        <div>
+          <h2>Website Visitors</h2>
+          @if (overview.status === 'loading') {
+            <p>Loading…</p>
+          } @else if (!overview.data.website.available) {
+            <p>Unavailable</p>
+          }
+        </div>
+      </article>
+      <article>
+        <ion-icon [icon]="icons.calendarOutline" aria-hidden="true" />
+        <div>
+          <h2>Last Login</h2>
+          @if (overview.status === 'loading') {
+            <p>Loading…</p>
+          } @else if (overview.local) {
+            <time [attr.datetime]="overview.data.previous_login_at">{{ overview.local }}</time>
+          } @else {
+            <p>{{ overview.data.current_login_at ? 'First recorded login' : 'Login history unavailable' }}</p>
+          }
+        </div>
+      </article>
+    </div>
+    <h2>Website Traffic</h2>
+    <div class="traffic">
+      <ion-icon [icon]="icons.pulseOutline" aria-hidden="true" />
+      @if (overview.status === 'loading') {
+        <p>Loading website traffic…</p>
+      } @else if (!overview.data.website.available) {
+        <h3>Traffic data unavailable</h3>
+        <p>Visits will appear here once the website is live and visitor tracking is enabled.</p>
+      }
+    </div>
+  }
+</section>

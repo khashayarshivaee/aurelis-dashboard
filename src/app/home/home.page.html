@@ -1,9 +1,28 @@
-<ion-content
-  ><main>
-    <p class="brand">AURELIS</p>
-    <h1>Dashboard</h1>
-    <p>{{auth.user()?.name}} · {{auth.user()?.role}}</p>
-    <button class="primary" [disabled]="busy()" (click)="logout()">{{busy()?'Signing out…':'Sign out'}}</button>
-    <p role="alert">{{error()}}</p>
-  </main></ion-content
->
+<section class="welcome">
+  <div class="eyebrow">Aurelis workspace</div>
+  <h1>Welcome back, <em>{{auth.user()?.name}}</em></h1>
+  <button popovertarget="account-panel">View profile <ion-icon [icon]="icons.arrowForwardOutline" /></button>
+</section>
+<app-overview-statistics />
+<section>
+  <h2>Workspace</h2>
+  <div class="modules">
+    @for(item of modules;track item.label){
+    <article>
+      <div class="status">
+        <ion-icon [icon]="item.icon" /><span><ion-icon [icon]="icons.lockClosedOutline" />Coming soon</span>
+      </div>
+      <h3>{{item.label}}</h3>
+      <p>{{item.description}}</p>
+    </article>
+    }
+  </div>
+</section>
+<section>
+  <h2>Recent activity</h2>
+  <div class="empty">
+    <ion-icon [icon]="icons.timeOutline" />
+    <h3>No recent activity</h3>
+    <p>Workspace updates will appear here.</p>
+  </div>
+</section>

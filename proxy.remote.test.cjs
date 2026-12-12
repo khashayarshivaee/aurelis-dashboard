@@ -1,0 +1,61 @@
+const assert = require('node:assert/strict');
+const { EventEmitter } = require('node:events');
+const { test } = require('node:test');
+const [proxy] = Object.values(require('./proxy.remote.cjs'));
+const local = 'http://localhost:8100';
+const headers = {
+  host: 'localhost:8100',
+  referer: local + '/login',
+  origin: local,
+  'x-xsrf-token': 'test-token',
+};
+
+test('remote proxy restricts the host, origin, methods, routes and CSRF header', () => {
+  const request = { method: 'POST', url: '/api/v1/auth/login', headers };
+  assert.equal(proxy.bypass(request), undefined);
+  const overview = { ...request, url: '/api/v1/dashboard/overview' };
+  assert.equal(proxy.bypass({ ...overview, method: 'GET' }), undefined);
+  assert.equal(proxy.bypass(overview), false);
+  for (const change of [
+    { host: 'localhost:4200' },
+    { origin: 'https://other.invalid' },
+    { referer: 'http://localhost:8100.other.invalid/' },
+    { 'x-xsrf-token': undefined },
+  ]) {
+    assert.equal(proxy.bypass({ ...request, headers: { ...headers, ...change } }), false);
+  }
+  assert.equal(proxy.bypass({ ...request, method: 'GET' }), false);
+  assert.equal(proxy.bypass({ ...request, url: '/api/other' }), false);
+});
+
+test('scopes secure cookies and forwards only the remote session with its CSRF header', () => {
+  const events = new EventEmitter();
+  proxy.configure(events);
+  const response = {
+    headers: {
+      'set-cookie': [
+        'session=test; Domain=.aurelis.ae; Secure; HttpOnly; SameSite=Lax',
+        'XSRF-TOKEN=token; Domain=.aurelis.ae; Secure',
+      ],
+    },
+  };
+  events.emit('proxyRes', response);
+  assert.deepEqual(response.headers['set-cookie'], [
+    'aurelis_remote_session=test; Secure; HttpOnly; SameSite=Lax',
+    'XSRF-TOKEN=token; Secure',
+  ]);
+  const out = new Headers({ ...headers, 'sec-fetch-site': 'same-origin', authorization: 'unused' });
+  events.emit(
+    'proxyReq',
+    { setHeader: out.set.bind(out), removeHeader: out.delete.bind(out) },
+    {
+      headers: { cookie: 'other=local; aurelis_remote_session=test' },
+    },
+  );
+  assert.equal(out.get('cookie'), 'session=test');
+  assert.equal(out.get('origin'), 'https://admin.aurelis.ae');
+  assert.equal(out.get('x-xsrf-token'), 'test-token');
+  assert.equal(out.has('sec-fetch-site'), false);
+  assert.equal(out.has('authorization'), false);
+  assert.equal(proxy.secure, true);
+});

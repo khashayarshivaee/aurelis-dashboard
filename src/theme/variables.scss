@@ -13,3 +13,23 @@ html:root {
   --gold: #{$gold};
   --display: #{$font-display};
 }
+
+$champagne: #f3eddf;
+$paper: #fffefa;
+$rule: #e6e1d7;
+$muted: #716b61;
+:root {
+  --paper: #{$paper};
+  --champagne: #{$champagne};
+  --rule: #{$rule};
+  --muted: #{$muted};
+  --page-gutter: clamp(24px, 4vw, 68px);
+  --bar-height: 84px;
+  --panel-radius: 12px;
+}
+@media (max-width: 640px) {
+  :root {
+    --page-gutter: 18px;
+    --bar-height: 68px;
+  }
+}

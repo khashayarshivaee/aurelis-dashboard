@@ -1,30 +1,20 @@
-import { Component, inject, signal } from '@angular/core';
-import { Router } from '@angular/router';
-import { IonContent } from '@ionic/angular';
+import { Component, inject } from '@angular/core';
+import { IonIcon } from '@ionic/angular';
+import { arrowForwardOutline, timeOutline, lockClosedOutline } from 'ionicons/icons';
 
-import { AuthService, errorMessage } from '../auth/auth.service';
+import { AuthService } from '../auth/auth.service';
+import { workspace } from '../layout/navigation';
+
+import { OverviewStatisticsComponent } from './overview-statistics.component';
 
 @Component({
   selector: 'app-home',
   templateUrl: 'home.page.html',
   styleUrls: ['home.page.scss'],
-  imports: [IonContent],
+  imports: [IonIcon, OverviewStatisticsComponent],
 })
 export class HomePage {
   readonly auth = inject(AuthService);
-  private router = inject(Router);
-  readonly busy = signal(false);
-  readonly error = signal('');
-  async logout(): Promise<void> {
-    this.busy.set(true);
-    this.error.set('');
-    try {
-      await this.auth.logout();
-      await this.router.navigateByUrl('/login', { replaceUrl: true });
-    } catch (error) {
-      this.error.set(errorMessage(error));
-    } finally {
-      this.busy.set(false);
-    }
-  }
+  readonly modules = workspace;
+  readonly icons = { arrowForwardOutline, timeOutline, lockClosedOutline };
 }

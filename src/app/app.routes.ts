@@ -11,7 +11,16 @@ export const routes: Routes = [
   {
     path: 'home',
     canActivate: [authGuard],
-    loadComponent: () => import('./home/home.page').then((m) => m.HomePage),
+    loadComponent: () => import('./layout/shell.component').then((m) => m.ShellComponent),
+    canActivateChild: [authGuard],
+    children: [
+      {
+        path: '',
+        title: 'Overview · AURELIS',
+        data: { heading: 'Overview' },
+        loadComponent: () => import('./home/home.page').then((m) => m.HomePage),
+      },
+    ],
   },
   {
     path: '',

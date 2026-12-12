@@ -1,0 +1,58 @@
+<nav [class.compact]="compact()" aria-label="Main">
+  <div class="mast">
+    <svg viewBox="0 0 32 40" width="30" height="38" fill="none" stroke="currentColor" aria-hidden="true">
+      <path d="M16 1 31 19 16 39 1 19Z M16 1 8 19 16 39 24 19Z M1 19H31 M6 26 16 8 26 26 M10 22H22" />
+    </svg>
+    @if (!compact()) {
+      <span class="brand">AURELIS</span>
+    }
+    @if (drawer()) {
+      <button class="icon-button" aria-label="Close navigation" (click)="dismiss.emit()">
+        <ion-icon [icon]="icons.closeOutline" />
+      </button>
+    }
+  </div>
+  @for (group of groups(); track group.title) {
+    <section [attr.aria-label]="group.title">
+      @if (!compact()) {
+        <div class="eyebrow">{{ group.title }}</div>
+      }
+      @if ($first) {
+        <a
+          routerLink="/home"
+          routerLinkActive="active"
+          ariaCurrentWhenActive="page"
+          aria-label="Overview"
+          title="Overview"
+          (click)="dismiss.emit()"
+        >
+          <ion-icon [icon]="icons.gridOutline" />
+          @if (!compact()) {
+            Overview
+          }
+        </a>
+      }
+      @for (item of group.items; track item.label) {
+        <button disabled [attr.aria-label]="item.label + ' — unavailable'" [title]="item.label + ' — unavailable'">
+          <ion-icon [icon]="item.icon" />
+          @if (!compact()) {
+            {{ item.label }} <ion-icon class="lock" [icon]="icons.lockClosedOutline" />
+          }
+        </button>
+      }
+    </section>
+  }
+  @if (!drawer()) {
+    <button
+      class="collapse"
+      [attr.aria-label]="compact() ? 'Expand navigation' : 'Collapse navigation'"
+      [attr.aria-expanded]="!compact()"
+      (click)="collapseChange.emit()"
+    >
+      <ion-icon [icon]="compact() ? icons.chevronForwardOutline : icons.chevronBackOutline" />
+      @if (!compact()) {
+        Collapse sidebar
+      }
+    </button>
+  }
+</nav>

@@ -1,10 +1,15 @@
 $ivory: #faf8f3;
 $ink: #292823;
 $gold: #816336;
-:root {
+
+$font-ui: 'Manrope', 'Helvetica Neue', Arial, sans-serif;
+$font-display: 'Cormorant Garamond', 'Baskerville', 'Times New Roman', serif;
+
+html:root {
   --ion-background-color: #{$ivory};
   --ion-text-color: #{$ink};
-  --ion-font-family: 'Helvetica Neue', Arial, sans-serif;
+  --ion-default-font: #{$font-ui};
+  --ion-font-family: var(--ion-default-font);
   --gold: #{$gold};
-  --display: 'Baskerville', 'Times New Roman', serif;
+  --display: #{$font-display};
 }

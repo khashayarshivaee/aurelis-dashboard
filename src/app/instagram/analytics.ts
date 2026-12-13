@@ -13,11 +13,13 @@ import {
   type Ranking,
 } from './analytics.service';
 import { InsightChartComponent, type ChartRow } from './insight-chart';
+import { InstagramAssetPipe } from './instagram-asset.pipe';
 
 type TrendKey = Exclude<keyof Point, 'date'>;
+
 @Component({
   selector: 'app-analytics',
-  imports: [ReactiveFormsModule, DecimalPipe, DatePipe, InsightChartComponent],
+  imports: [InstagramAssetPipe, ReactiveFormsModule, DecimalPipe, DatePipe, InsightChartComponent],
   templateUrl: 'analytics.html',
   styleUrl: 'analytics.scss',
 })

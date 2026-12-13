@@ -68,6 +68,19 @@ describe('Instagram analytics', () => {
     await vi.waitFor(() => expect(page.loading()).toBe(false));
     fixture.detectChanges();
   }
+  it('renders only authenticated AURELIS thumbnails in the ranking', async () => {
+    await load();
+    const thumbnail = '/api/v1/instagram/assets/instagram/123/456/thumbnail/0123456789abcdef';
+    const request = page.rank('reach');
+    http
+      .expectOne(base + 'content?sort=reach&page=1')
+      .flush({ ...ranking, data: [{ media_id: '456', thumbnail_url: thumbnail, metrics: {} }] });
+    await request;
+    fixture.detectChanges();
+    const image = root.querySelector('article img')!;
+    expect(image.getAttribute('src')).toBe(apiOrigin + thumbnail);
+    expect(image.getAttribute('crossorigin')).toBe('use-credentials');
+  });
   it('compares valid denominators, preserves zero and provides accessible daily values', async () => {
     expect(root.textContent).toContain('Loading analytics');
     await load();

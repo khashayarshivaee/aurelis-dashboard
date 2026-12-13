@@ -89,6 +89,21 @@ describe('Instagram content', () => {
     fixture.detectChanges();
     expect(root.textContent).toContain('No matching posts');
   });
+  it('uses the credentialed API preview and never renders a raw CDN source', async () => {
+    const thumbnail = '/api/v1/instagram/assets/facebook/123/123/thumbnail/0123456789abcdef';
+    await load(state, [
+      { ...post, thumbnail_url: thumbnail },
+      { ...post, media_id: '234', media_url: 'https://example.invalid/photo' },
+    ]);
+    const image = root.querySelector('img')!;
+    expect(root.querySelectorAll('img')).toHaveLength(1);
+    expect(image.src).toBe(apiOrigin + thumbnail);
+    expect(image.crossOrigin).toBe('use-credentials');
+    expect(image.getAttribute('referrerpolicy')).toBe('origin');
+    image.dispatchEvent(new Event('error'));
+    fixture.detectChanges();
+    expect(root.querySelector('img')).toBeNull();
+  });
   it('opens the detail dialog, navigates slides and never autoplays', async () => {
     await load();
     root.querySelector<HTMLButtonElement>('.card')!.click();
@@ -96,8 +111,17 @@ describe('Instagram content', () => {
       data: {
         ...post,
         children: [
-          { media_id: '4', media_type: 'IMAGE', media_url: null },
-          { media_id: '5', media_type: 'VIDEO', media_url: 'blob:example' },
+          {
+            media_id: '4',
+            media_type: 'IMAGE',
+            media_url: '/api/v1/instagram/assets/facebook/123/123/children/4/original/0123456789abcdef',
+          },
+          {
+            media_id: '5',
+            media_type: 'VIDEO',
+            media_url: '/api/v1/instagram/assets/facebook/123/123/children/5/original/0123456789abcdef',
+            thumbnail_url: '/api/v1/instagram/assets/facebook/123/123/children/5/thumbnail/0123456789abcdef',
+          },
         ],
       },
     });
@@ -110,8 +134,20 @@ describe('Instagram content', () => {
     });
     expect(root.querySelector('dialog[open]')).toBeTruthy();
     expect(root.querySelector('dialog a')?.getAttribute('href')).toBe(post.permalink);
+    expect(root.querySelector<HTMLImageElement>('dialog img')?.src).toBe(
+      apiOrigin + '/api/v1/instagram/assets/facebook/123/123/children/4/original/0123456789abcdef',
+    );
+    expect(root.querySelector<HTMLImageElement>('dialog img')?.crossOrigin).toBe('use-credentials');
     root.querySelector<HTMLButtonElement>('dialog nav button:last-child')!.click();
     fixture.detectChanges();
+    const video = root.querySelector('video')!;
+    expect(video.src).toBe(
+      apiOrigin + '/api/v1/instagram/assets/facebook/123/123/children/5/original/0123456789abcdef',
+    );
+    expect(video.poster).toBe(
+      apiOrigin + '/api/v1/instagram/assets/facebook/123/123/children/5/thumbnail/0123456789abcdef',
+    );
+    expect(video.crossOrigin).toBe('use-credentials');
     expect(root.querySelector('video')?.autoplay).toBe(false);
     root.querySelector('video')!.dispatchEvent(new Event('error'));
     fixture.detectChanges();

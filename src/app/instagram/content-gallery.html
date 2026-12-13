@@ -66,11 +66,13 @@
   @for(post of gallery.data;track post.media_id){
   <button class="card" (click)="open(post)">
     <span class="preview">
-      @if((post.thumbnail_url||(post.media_type!=='VIDEO'&&post.media_url))&&!broken().has(post.media_id)){
+      @let source=(post.thumbnail_url||(post.media_type!=='VIDEO'?post.media_url:null))|instagramAsset;
+      @if(source&&!broken().has(post.media_id)){
       <img
         loading="lazy"
-        referrerpolicy="no-referrer"
-        [src]="post.thumbnail_url||post.media_url"
+        referrerpolicy="origin"
+        crossorigin="use-credentials"
+        [src]="source"
         alt=""
         (error)="unavailable(post.media_id)"
       />

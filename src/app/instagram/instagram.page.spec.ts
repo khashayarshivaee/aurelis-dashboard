@@ -47,6 +47,17 @@ describe('Instagram Manager', () => {
     await vi.waitFor(() => expect(page.account()).toBeTruthy());
     fixture.detectChanges();
   }
+  it('renders the authenticated profile photo and falls back on expiry', async () => {
+    const url = '/api/v1/instagram/assets/instagram/123/profile/0123456789abcdef';
+    await load({ ...disconnected, status: 'connected', profile_picture_url: url });
+    const img = root.querySelector('img')!;
+    expect(img.src).toBe(apiOrigin + url);
+    expect(img.crossOrigin).toBe('use-credentials');
+    img.dispatchEvent(new Event('error'));
+    fixture.detectChanges();
+    expect(root.querySelector('img')).toBeNull();
+    expect(root.querySelector('.mark')).toBeTruthy();
+  });
   it('shows disconnected state and disabled future destinations', async () => {
     await load();
     expect(root.textContent).toContain('Not connected');

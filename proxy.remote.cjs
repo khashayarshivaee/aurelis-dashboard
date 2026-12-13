@@ -45,6 +45,12 @@ function analyticsRead(url) {
   ]);
   return query.size > 0 && [...query].every(([k, v]) => query.getAll(k).length === 1 && rules.get(k)?.test(v));
 }
+function assetRead(url) {
+  return /^\/api\/v1\/instagram\/assets\/(?:instagram|facebook)\/[1-9]\d{0,31}\/(?:profile|[1-9]\d{0,31}\/(?:children\/[1-9]\d{0,31}\/)?(?:original|thumbnail))\/[a-f0-9]{16}$/.test(
+    url,
+  );
+}
+
 function mediaRead(url) {
   const path = '/api/v1/instagram/media';
   if (/^\/api\/v1\/instagram\/media\/[1-9][0-9]{0,31}$/.test(url)) return true;
@@ -75,6 +81,7 @@ module.exports = {
       if (
         host !== 'localhost:8100' ||
         (endpoints.get(req.url) !== req.method &&
+          !(['GET', 'HEAD'].includes(req.method) && assetRead(req.url)) &&
           !(req.method === 'GET' && (mediaRead(req.url) || analyticsRead(req.url)))) ||
         !referer?.startsWith(local + '/') ||
         (origin && origin !== local) ||

@@ -115,12 +115,14 @@
 />
 @if(ranking();as results){ @for(post of results.data;track post.media_id){
 <article>
-  @if(post.thumbnail_url||(post.media_type!=='VIDEO'&&post.media_url)){<img
+  @if((post.thumbnail_url||(post.media_type!=='VIDEO'?post.media_url:null))|instagramAsset;as source){<img
     #preview
-    [src]="post.thumbnail_url||post.media_url"
+    crossorigin="use-credentials"
+    referrerpolicy="origin"
+    [src]="source"
     loading="lazy"
-    referrerpolicy="no-referrer"
     alt=""
+    (load)="preview.hidden=false"
     (error)="preview.hidden=true"
   />}
   <div>

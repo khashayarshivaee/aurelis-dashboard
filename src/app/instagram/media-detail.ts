@@ -10,12 +10,13 @@ import {
   type AfterViewInit,
 } from '@angular/core';
 
+import { InstagramAssetPipe } from './instagram-asset.pipe';
 import type { Post } from './instagram.service';
 import { MediaInsightsComponent } from './media-insights';
 
 @Component({
   selector: 'app-media-detail',
-  imports: [DatePipe, MediaInsightsComponent],
+  imports: [InstagramAssetPipe, DatePipe, MediaInsightsComponent],
   templateUrl: 'media-detail.html',
   styleUrl: 'media-detail.scss',
 })

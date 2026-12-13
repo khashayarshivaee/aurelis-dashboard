@@ -84,11 +84,13 @@
 }
 <section class="panel">
   <header>
-    @if(details.profile_picture_url){<img
+    @let avatar=details.profile_picture_url|instagramAsset; @if(avatar&&failedAvatar()!==avatar){<img
       width="58"
       height="58"
-      referrerpolicy="no-referrer"
-      [src]="details.profile_picture_url"
+      referrerpolicy="origin"
+      crossorigin="use-credentials"
+      [src]="avatar"
+      (error)="failedAvatar.set(avatar)"
       alt=""
     />} @else {
     <div class="mark"><ion-icon [icon]="icons.logoInstagram" /></div>

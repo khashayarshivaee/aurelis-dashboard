@@ -9,11 +9,12 @@ import { AuthService, errorMessage } from '../auth/auth.service';
 
 import { AnalyticsComponent } from './analytics';
 import { ContentGalleryComponent } from './content-gallery';
+import { InstagramAssetPipe } from './instagram-asset.pipe';
 import { InstagramService, type InstagramAccount, type LinkedAccount } from './instagram.service';
 
 @Component({
   selector: 'app-instagram',
-  imports: [AnalyticsComponent, ContentGalleryComponent, DatePipe, IonIcon, ReactiveFormsModule],
+  imports: [InstagramAssetPipe, AnalyticsComponent, ContentGalleryComponent, DatePipe, IonIcon, ReactiveFormsModule],
   templateUrl: 'instagram.page.html',
   styleUrl: 'instagram.page.scss',
 })
@@ -24,6 +25,7 @@ export class InstagramPage {
   readonly admin = computed(() => this.auth.user()?.role === 'administrator');
   readonly unavailable = ['Calendar', 'Media'];
   readonly icons = { logoInstagram, lockClosedOutline, shieldCheckmarkOutline };
+  readonly failedAvatar = signal<string | null>(null);
   readonly account = signal<InstagramAccount | null>(null);
   readonly analytics = signal(false);
   readonly content = signal(false);

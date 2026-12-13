@@ -122,3 +122,27 @@ test('analytics reads and administrator sync have separate allowlists', () => {
     assert.equal(read(path), false);
   assert.equal(read('sync', 'POST'), undefined);
 });
+test('media proxy forwards credentialed asset reads only for constrained identifiers', () => {
+  const asset = (suffix, method = 'GET', h = headers) =>
+    proxy.bypass({ url: '/api/v1/instagram/assets/' + suffix, method, headers: h });
+  const version = 'abcdef0123456789';
+  for (const path of [
+    'facebook/123/profile/',
+    'instagram/123/456/original/',
+    'facebook/123/456/children/789/thumbnail/',
+  ]) {
+    assert.equal(asset(path + version), undefined);
+    assert.equal(asset(path + version, 'HEAD'), undefined);
+    assert.equal(asset(path + version, 'POST'), false);
+    assert.equal(asset(path + version, 'GET', { ...headers, referer: undefined }), false);
+    assert.equal(asset(path + version + '?url=https://example.invalid'), false);
+  }
+  for (const path of [
+    'facebook/0/profile/',
+    'instagram/1/../thumbnail/',
+    'facebook/1/2/children/3/profile/',
+    'facebook/1/%2f/original/',
+    'other/1/profile/',
+  ])
+    assert.equal(asset(path + version), false);
+});

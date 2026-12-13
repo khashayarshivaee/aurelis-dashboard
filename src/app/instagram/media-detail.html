@@ -6,20 +6,27 @@
     <section>
       @for(asset of [slides()[index()]];track asset.media_id){
       <div class="frame">
-        @if(!asset.media_url||broken()){
+        @let source=asset.media_url|instagramAsset; @if(!source||broken()){
         <p>Preview unavailable. Refresh all content to renew media links, or open the post on Instagram.</p>
         }@else if(asset.media_type==='VIDEO'){
         <video
+          crossorigin="use-credentials"
           controls
           playsinline
           preload="metadata"
-          [src]="asset.media_url"
-          [attr.poster]="asset.thumbnail_url"
+          [src]="source"
+          [attr.poster]="asset.thumbnail_url|instagramAsset"
           (error)="broken.set(true)"
           aria-label="Instagram video"
         ></video>
         }@else{
-        <img [src]="asset.media_url" referrerpolicy="no-referrer" alt="Instagram post" (error)="broken.set(true)" />
+        <img
+          [src]="source"
+          referrerpolicy="origin"
+          crossorigin="use-credentials"
+          alt="Instagram post"
+          (error)="broken.set(true)"
+        />
         }
       </div>
       } @if(slides().length>1){

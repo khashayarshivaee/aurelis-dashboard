@@ -5,12 +5,13 @@ import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { IonIcon } from '@ionic/angular';
 import { heartOutline, chatbubbleOutline } from 'ionicons/icons';
 
+import { InstagramAssetPipe } from './instagram-asset.pipe';
 import { InstagramService, type GalleryPage, type Post, type SyncStatus } from './instagram.service';
 import { MediaDetailComponent } from './media-detail';
 
 @Component({
   selector: 'app-content-gallery',
-  imports: [DatePipe, ReactiveFormsModule, IonIcon, MediaDetailComponent],
+  imports: [InstagramAssetPipe, DatePipe, ReactiveFormsModule, IonIcon, MediaDetailComponent],
   templateUrl: 'content-gallery.html',
   styleUrl: 'content-gallery.scss',
 })

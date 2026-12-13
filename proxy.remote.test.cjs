@@ -74,3 +74,24 @@ test('Instagram proxy permits only status GET and discovery, connection and refr
   }
   assert.equal(proxy.bypass({ url: '/api/v1/instagram/publish', method: 'POST', headers }), false);
 });
+
+test('media paths require precise methods, numeric ids and known filters', () => {
+  const path = '/api/v1/instagram/media';
+  const allowed = (suffix, method = 'GET') => proxy.bypass({ url: path + suffix, method, headers });
+  for (const suffix of ['', '?search=gold%20ring&page=2&type=reel&sort=newest', '/123', '/sync-status']) {
+    assert.equal(allowed(suffix), undefined);
+    assert.equal(allowed(suffix, 'POST'), false);
+  }
+  assert.equal(allowed('/sync', 'POST'), undefined);
+  for (const suffix of [
+    '/sync',
+    '/01',
+    '/123?x=1',
+    '/../auth/me',
+    '?page=2&page=1',
+    '?access_token=x',
+    '?search=x&unknown=y',
+    '?type=bad',
+  ])
+    assert.equal(allowed(suffix), false);
+});

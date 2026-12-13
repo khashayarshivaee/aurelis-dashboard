@@ -1,0 +1,76 @@
+dialog {
+  width: min(94vw, 1040px);
+  max-height: 90dvh;
+  overflow: auto;
+  background: var(--paper);
+  color: inherit;
+  border: 0;
+  border-radius: var(--panel-radius);
+  padding: 0;
+  margin: auto;
+  overscroll-behavior: contain;
+}
+dialog::backdrop {
+  background: rgb(24 22 18 / 0.62);
+}
+header,
+nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 20px;
+}
+header {
+  position: sticky;
+  top: 0;
+  background: var(--paper);
+  z-index: 1;
+}
+button,
+a {
+  color: var(--gold);
+  min-height: 44px;
+}
+.body {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+}
+.frame {
+  background: var(--champagne);
+  display: grid;
+  place-items: center;
+  min-height: 240px;
+  text-align: center;
+}
+img,
+video {
+  width: 100%;
+  height: 65dvh;
+  object-fit: contain;
+}
+article {
+  padding: 24px;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+  max-height: 70dvh;
+  overflow: auto;
+}
+p {
+  white-space: pre-wrap;
+  font-size: 0.94rem;
+}
+small {
+  color: var(--muted);
+}
+@media (max-width: 720px) {
+  .body {
+    display: block;
+  }
+  img,
+  video {
+    height: 46dvh;
+  }
+  article {
+    max-height: none;
+  }
+}

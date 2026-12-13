@@ -1,0 +1,109 @@
+@if(error()){
+<p role="alert">{{error()}} <button (click)="check(true)">Retry</button></p>
+} @if(status();as info){ @if(info.connection==='disconnected'){
+<div class="empty">
+  <h2>Connect Instagram</h2>
+  <p>{{admin()?'Open Settings to connect a professional account.':'Ask an administrator to connect Instagram.'}}</p>
+</div>
+}@else{
+<header>
+  <div>
+    <div class="eyebrow">Published on Instagram</div>
+    <h2>{{info.total}} {{info.total===1?'post':'posts'}}</h2>
+    <small>Last sync · {{info.last_synced_at?(info.last_synced_at|date:'medium'):'Never'}}</small>
+  </div>
+  @if(admin()&&info.connection==='connected'){
+  <div class="actions">
+    @if(info.last_synced_at){<select aria-label="Sync scope" [formControl]="mode">
+      <option value="full">Refresh all</option>
+      <option value="incremental">New posts only</option></select
+    >} <button class="primary" [disabled]="syncing()" (click)="sync()">{{syncing()?'Syncing…':'Sync Content'}}</button>
+  </div>
+  }
+</header>
+<div role="status">
+  @if(info.connection==='expired'||info.connection==='revoked'){
+  <p>Connection {{info.connection}}. An administrator must reconnect Instagram. Showing saved posts.</p>
+  } @else if(syncing()){
+  <p>Synchronizing content · {{info.processed}} processed</p>
+  } @else if(info.state==='success'){
+  <p>Sync complete · {{info.processed}} {{info.processed===1?'post':'posts'}} saved.</p>
+  } @else if(info.state==='rate_limited'){
+  <p>Instagram is limiting requests. Try again later. Saved posts are unchanged.</p>
+  } @else if(info.state==='failed'){
+  <p>Sync stopped after {{info.processed}} posts. No changes were saved. Try syncing again.</p>
+  } @if(opening()){Loading post…}
+</div>
+<form [formGroup]="filters" (ngSubmit)="apply()">
+  <label>Caption<input type="search" placeholder="Search captions" maxlength="160" formControlName="search" /></label>
+  <label
+    >Format<select formControlName="type">
+      <option value="">All formats</option>
+      <option value="image">Images</option>
+      <option value="video">Videos</option>
+      <option value="reel">Reels</option>
+      <option value="carousel">Carousels</option>
+    </select></label
+  >
+  <label>From (UTC)<input type="date" formControlName="from" /></label>
+  <label>To (UTC)<input type="date" formControlName="to" /></label>
+  <label
+    >Order<select formControlName="sort">
+      <option value="newest">Newest</option>
+      <option value="oldest">Oldest</option>
+    </select></label
+  >
+  <div><button type="submit">Apply</button><button type="button" (click)="filters.reset();apply()">Reset</button></div>
+</form>
+}} @if(loading()){
+<div class="grid" role="status" aria-label="Loading content">
+  @for(i of [1,2,3,4];track i){
+  <div class="preview"></div>
+  }
+</div>
+}@else if(result();as gallery){
+<div class="grid">
+  @for(post of gallery.data;track post.media_id){
+  <button class="card" (click)="open(post)">
+    <span class="preview">
+      @if((post.thumbnail_url||(post.media_type!=='VIDEO'&&post.media_url))&&!broken().has(post.media_id)){
+      <img
+        loading="lazy"
+        referrerpolicy="no-referrer"
+        [src]="post.thumbnail_url||post.media_url"
+        alt=""
+        (error)="unavailable(post.media_id)"
+      />
+      }@else{Preview unavailable}
+      <span class="tag">{{post.kind??'Post'}}</span>
+    </span>
+    <span class="copy">
+      <small>{{post.published_at?(post.published_at|date:'mediumDate':'UTC'):'Date unavailable'}}</small>
+      <span class="caption">{{post.caption||'No caption'}}</span>
+      <small
+        ><ion-icon [icon]="icons.heartOutline" aria-label="Likes" /> {{post.like_count??'—'}}　<ion-icon
+          [icon]="icons.chatbubbleOutline"
+          aria-label="Comments"
+        />
+        {{post.comments_count??'—'}}</small
+      >
+    </span>
+  </button>
+  }@empty{
+  <div class="empty">
+    <h2>{{status()?.total?'No matching posts':'No posts yet'}}</h2>
+    <p>
+      {{status()?.total?'Adjust your filters to see more content.':'Synchronized Instagram posts will appear here.'}}
+    </p>
+  </div>
+  }
+</div>
+@if(gallery.meta.last_page>1){
+<footer>
+  <button [disabled]="gallery.meta.current_page===1" (click)="load(gallery.meta.current_page-1)">Previous</button>
+  {{gallery.meta.current_page}} / {{gallery.meta.last_page}}
+  <button [disabled]="gallery.meta.current_page>=gallery.meta.last_page" (click)="load(gallery.meta.current_page+1)">
+    Next
+  </button>
+</footer>
+} } @if(selected();as post){<app-media-detail [post]="post" (dismiss)="selected.set(null)" />}

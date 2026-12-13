@@ -50,7 +50,7 @@ describe('Instagram Manager', () => {
   it('shows disconnected state and disabled future destinations', async () => {
     await load();
     expect(root.textContent).toContain('Not connected');
-    expect(root.querySelectorAll('nav button:disabled')).toHaveLength(3);
+    expect(root.querySelectorAll('nav button:disabled')).toHaveLength(2);
     page.select(true);
     page.provider(false);
     fixture.detectChanges();

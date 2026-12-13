@@ -7,11 +7,12 @@ import { logoInstagram, lockClosedOutline, shieldCheckmarkOutline } from 'ionico
 
 import { AuthService, errorMessage } from '../auth/auth.service';
 
+import { ContentGalleryComponent } from './content-gallery';
 import { InstagramService, type InstagramAccount, type LinkedAccount } from './instagram.service';
 
 @Component({
   selector: 'app-instagram',
-  imports: [DatePipe, IonIcon, ReactiveFormsModule],
+  imports: [ContentGalleryComponent, DatePipe, IonIcon, ReactiveFormsModule],
   templateUrl: 'instagram.page.html',
   styleUrl: 'instagram.page.scss',
 })
@@ -20,9 +21,10 @@ export class InstagramPage {
   private api = inject(InstagramService);
   private auth = inject(AuthService);
   readonly admin = computed(() => this.auth.user()?.role === 'administrator');
-  readonly unavailable = ['Content', 'Calendar', 'Media'];
+  readonly unavailable = ['Calendar', 'Media'];
   readonly icons = { logoInstagram, lockClosedOutline, shieldCheckmarkOutline };
   readonly account = signal<InstagramAccount | null>(null);
+  readonly content = signal(false);
   readonly settings = signal(false);
   readonly busy = signal(false);
   readonly error = signal('');
@@ -53,12 +55,13 @@ export class InstagramPage {
     }
   }
 
-  select(settings: boolean): void {
+  select(settings: boolean, content = false): void {
     if (this.busy() || !this.account() || (settings && !this.admin())) return;
     this.provider(this.account()?.provider !== 'instagram');
     this.error.set('');
     this.confirmed.set(false);
     this.settings.set(settings);
+    this.content.set(content);
   }
 
   provider(facebook: boolean): void {

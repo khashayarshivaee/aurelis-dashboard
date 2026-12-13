@@ -1,7 +1,8 @@
 <div class="eyebrow">Workspace</div>
 <h1>Instagram Manager</h1>
 <nav aria-label="Instagram Manager">
-  <button [attr.aria-pressed]="!settings()" (click)="select(false)" [disabled]="busy()">Overview</button>
+  <button [attr.aria-pressed]="!settings()&&!content()" (click)="select(false)" [disabled]="busy()">Overview</button>
+  <button [attr.aria-pressed]="content()" (click)="select(false,true)" [disabled]="busy()||!account()">Content</button>
   @for(label of unavailable;track label){
   <button disabled [attr.aria-label]="label+' — unavailable'" title="Coming soon">
     {{label}} <ion-icon [icon]="icons.lockClosedOutline" />
@@ -12,7 +13,8 @@
 </nav>
 @if(error()){
 <p role="alert">{{error()}}</p>
-} @if(account();as details){ @if(settings()&&admin()){
+} @if(account();as details){ @if(content()){<app-content-gallery [admin]="admin()" (connectionChanged)="load()" />}
+@else if(settings()&&admin()){
 <section class="panel">
   <div class="eyebrow">Administrator access</div>
   <h2>Account connection</h2>
@@ -133,7 +135,7 @@
   </button>
   }
 </section>
-<p class="note">Content, Calendar and Media are coming soon. Publishing is unavailable.</p>
+<p class="note">Calendar and Media are coming soon. Publishing is unavailable.</p>
 } } @else if(error()){
 <button class="primary" (click)="load()">Try again</button>
 } @else {

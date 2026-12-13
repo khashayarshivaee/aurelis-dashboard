@@ -5,6 +5,8 @@ const endpoints = new Map([
   ['/sanctum/csrf-cookie', 'GET'],
   ['/api/v1/auth/me', 'GET'],
   ['/api/v1/dashboard/overview', 'GET'],
+  ['/api/v1/instagram/media/sync-status', 'GET'],
+  ['/api/v1/instagram/media/sync', 'POST'],
   ['/api/v1/instagram/status', 'GET'],
   ['/api/v1/instagram/discover', 'POST'],
   ['/api/v1/instagram/connect', 'POST'],
@@ -12,6 +14,24 @@ const endpoints = new Map([
   ['/api/v1/auth/login', 'POST'],
   ['/api/v1/auth/logout', 'POST'],
 ]);
+function mediaRead(url) {
+  const path = '/api/v1/instagram/media';
+  if (/^\/api\/v1\/instagram\/media\/[1-9][0-9]{0,31}$/.test(url)) return true;
+  if (url === path) return true;
+  if (!url.startsWith(path + '?') || url.includes('#') || url.length > 2200) return false;
+  const query = new URLSearchParams(url.slice(path.length + 1));
+  const rules = new Map([
+    ['page', /^[1-9]\d{0,6}$/],
+    ['type', /^(image|video|reel|carousel)$/],
+    ['sort', /^(newest|oldest)$/],
+    ['from', /^\d{4}-\d\d-\d\d$/],
+    ['to', /^\d{4}-\d\d-\d\d$/],
+    ['search', /^.{1,160}$/u],
+  ]);
+  return (
+    query.size > 0 && [...query].every(([key, value]) => query.getAll(key).length === 1 && rules.get(key)?.test(value))
+  );
+}
 const prefix = 'aurelis_remote_';
 
 module.exports = {
@@ -23,7 +43,7 @@ module.exports = {
       const { host, origin, referer } = req.headers;
       if (
         host !== 'localhost:8100' ||
-        endpoints.get(req.url) !== req.method ||
+        (endpoints.get(req.url) !== req.method && !(req.method === 'GET' && mediaRead(req.url))) ||
         !referer?.startsWith(local + '/') ||
         (origin && origin !== local) ||
         (req.method === 'POST' && (origin !== local || !req.headers['x-xsrf-token']))

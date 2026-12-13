@@ -32,6 +32,33 @@ export interface ConnectionInput {
   access_token: string;
 }
 
+export interface Asset {
+  media_id: string;
+  media_type: 'IMAGE' | 'VIDEO' | 'CAROUSEL_ALBUM' | null;
+  media_url: string | null;
+  thumbnail_url: string | null;
+}
+export interface Post extends Asset {
+  kind: 'image' | 'video' | 'reel' | 'carousel' | null;
+  media_product_type: string | null;
+  like_count: number | null;
+  comments_count: number | null;
+  caption: string | null;
+  published_at: string | null;
+  permalink: string | null;
+  children?: Asset[];
+}
+export interface GalleryPage {
+  data: Post[];
+  meta: { current_page: number; last_page: number; total: number };
+}
+export interface SyncStatus {
+  state: 'idle' | 'queued' | 'running' | 'success' | 'failed' | 'rate_limited' | 'expired' | 'revoked';
+  total: number;
+  processed: number;
+  connection: InstagramAccount['status'];
+  last_synced_at: string | null;
+}
 const base = apiOrigin + '/api/v1/instagram/';
 
 @Injectable({ providedIn: 'root' })
@@ -49,7 +76,20 @@ export class InstagramService {
   refresh(): Promise<InstagramAccount> {
     return this.post('refresh', {});
   }
-  private async post<T>(action: 'connect' | 'discover' | 'refresh', input: object): Promise<T> {
+  media(params: Record<string, string>): Promise<GalleryPage> {
+    return firstValueFrom(this.http.get<GalleryPage>(base + 'media', { params }));
+  }
+  async detail(id: string): Promise<Post> {
+    if (!/^[1-9][0-9]{0,31}$/.test(id)) throw new Error('Invalid media identifier');
+    return (await firstValueFrom(this.http.get<{ data: Post }>(base + 'media/' + id))).data;
+  }
+  async syncStatus(): Promise<SyncStatus> {
+    return (await firstValueFrom(this.http.get<{ data: SyncStatus }>(base + 'media/sync-status'))).data;
+  }
+  sync(mode: string): Promise<SyncStatus> {
+    return this.post('media/sync', { mode });
+  }
+  private async post<T>(action: 'connect' | 'discover' | 'refresh' | 'media/sync', input: object): Promise<T> {
     await firstValueFrom(this.http.get<void>(apiOrigin + '/sanctum/csrf-cookie'));
     return (await firstValueFrom(this.http.post<{ data: T }>(base + action, input))).data;
   }

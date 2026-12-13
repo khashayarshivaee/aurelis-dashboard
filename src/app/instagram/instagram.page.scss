@@ -87,6 +87,7 @@ label {
 p,
 form {
   max-width: 40rem;
+  overflow-wrap: anywhere;
 }
 .note,
 .privacy {
@@ -103,8 +104,9 @@ label {
   display: block;
   margin: 20px 0 6px;
 }
-input {
-  display: block;
+input,
+select {
+  font: inherit;
   width: 100%;
   border: 1px solid #aba397;
   padding: 14px;
@@ -148,4 +150,25 @@ input {
   nav ion-icon {
     display: none;
   }
+}
+
+img {
+  border-radius: 50%;
+}
+.bio {
+  white-space: pre-line;
+}
+dl.stats {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  font-size: 0.8rem;
+}
+.stats dd {
+  font-size: 1.125rem;
+}
+.refresh,
+.restart {
+  color: var(--gold);
+  margin: 16px 24px 0 0;
+  min-height: 44px;
 }

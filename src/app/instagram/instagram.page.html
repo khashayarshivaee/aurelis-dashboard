@@ -16,18 +16,37 @@
 <section class="panel">
   <div class="eyebrow">Administrator access</div>
   <h2>Account connection</h2>
-  <p>
-    Use the professional account’s Instagram Login credentials. A successful verification replaces the current
-    connection.
-  </p>
+  <p>Connecting a verified account will replace the current connection.</p>
   <form [formGroup]="form" (ngSubmit)="submit()" novalidate autocomplete="off">
     <fieldset [disabled]="busy()">
+      <label for="method">Login method</label>
+      <select
+        id="method"
+        #method
+        [value]="facebook()?'facebook':'instagram'"
+        (change)="provider(method.value==='facebook')"
+      >
+        <option value="facebook">Facebook Login</option>
+        <option value="instagram">Instagram Login</option>
+      </select>
+      @if (pages().length) {
+      <label for="linked">Instagram account · Facebook Page</label>
+      <select id="linked" #linked required (change)="selected.set(linked.value)">
+        <option value="" disabled [selected]="!selected()">Select an account</option>
+        @for(item of pages(); track item.facebook_page_id){
+        <option [value]="item.facebook_page_id" [selected]="item.facebook_page_id===selected()">
+          {{'@'+item.username}} · {{item.facebook_page_name}} ({{item.facebook_page_id}})
+        </option>
+        }
+      </select>
+      <button type="button" class="restart" (click)="provider(true)">Use another token</button>
+      } @else { @if(!facebook()){
       <label for="ig-id">Instagram User ID</label>
       <input id="ig-id" formControlName="instagram_user_id" inputmode="numeric" required maxlength="32" />
       @if(form.controls.instagram_user_id.touched&&form.controls.instagram_user_id.invalid){<small role="alert"
         >Enter a numeric Instagram user ID.</small
-      >}
-      <label for="ig-token">Access Token</label>
+      >} }
+      <label for="ig-token">{{facebook()?'Facebook User Access Token':'Instagram Access Token'}}</label>
       <input
         id="ig-token"
         type="password"
@@ -39,13 +58,13 @@
       />
       @if(form.controls.access_token.touched&&form.controls.access_token.invalid){<small role="alert"
         >Enter an access token without spaces.</small
-      >}
-      <label for="ig-expiry">Token expiry · optional, local time</label>
-      <input id="ig-expiry" type="datetime-local" formControlName="expiration" />
+      >} }
       <p class="privacy">
         <ion-icon [icon]="icons.shieldCheckmarkOutline" />Tokens are encrypted on the server and cannot be viewed here.
       </p>
-      <button type="submit" class="primary">{{busy()?'Verifying…':'Verify and connect'}}</button>
+      <button type="submit" class="primary" [disabled]="pages().length>0&&!selected()">
+        {{busy()?'Verifying…':facebook()&&!pages().length?'Discover accounts':'Verify and connect'}}
+      </button>
     </fieldset>
   </form>
 </section>
@@ -54,13 +73,22 @@
 }
 <section class="panel">
   <header>
+    @if(details.profile_picture_url){<img
+      width="58"
+      height="58"
+      referrerpolicy="no-referrer"
+      [src]="details.profile_picture_url"
+      alt=""
+    />} @else {
     <div class="mark"><ion-icon [icon]="icons.logoInstagram" /></div>
+    }
     <div>
       <div class="eyebrow">Professional account</div>
       <h2>{{details.username?'@'+details.username:'Instagram account'}}</h2>
     </div>
     <span class="badge"
-      >{{details.status==='disconnected'?'Not connected':details.status==='expired'?'Token expired':'Connected'}}</span
+      >{{details.status==='disconnected'?'Not connected':details.status==='expired'?'Token
+      expired':details.status==='revoked'?'Reconnect required':'Connected'}}</span
     >
   </header>
   @if(details.status==='disconnected'){
@@ -68,8 +96,28 @@
     {{admin()?'Connect an Instagram professional account to verify its identity.':'An administrator can connect the
     Instagram professional account.'}}
   </p>
-  } @else {
+  } @else { @if(details.biography){
+  <p class="bio">{{details.biography}}</p>
+  }
+  <dl class="stats">
+    <div>
+      <dt>Followers</dt>
+      <dd>{{details.followers_count ?? '—'}}</dd>
+    </div>
+    <div>
+      <dt>Following</dt>
+      <dd>{{details.follows_count ?? '—'}}</dd>
+    </div>
+    <div>
+      <dt>Posts</dt>
+      <dd>{{details.media_count ?? '—'}}</dd>
+    </div>
+  </dl>
   <dl>
+    @if(details.facebook_page_id){
+    <dt>Facebook Page</dt>
+    <dd>{{details.facebook_page_name}} · {{details.facebook_page_id}}</dd>
+    }
     <dt>Instagram User ID</dt>
     <dd>{{details.instagram_user_id}}</dd>
     <dt>Token expiration</dt>
@@ -77,8 +125,12 @@
     <dt>Last profile sync</dt>
     <dd>{{details.last_synced_at?(details.last_synced_at|date:'medium'):'Not yet synced'}}</dd>
   </dl>
-  } @if(admin()){
-  <button class="primary" (click)="select(true)">{{details.username?'Update connection':'Connect account'}}</button>
+  } @if(admin()){ @if(details.status==='connected'){<button class="refresh" [disabled]="busy()" (click)="refresh()">
+    {{busy()?'Refreshing…':'Refresh'}}</button
+  >}
+  <button class="primary" [disabled]="busy()" (click)="select(true)">
+    {{details.username?'Update connection':'Connect account'}}
+  </button>
   }
 </section>
 <p class="note">Content, Calendar and Media are coming soon. Publishing is unavailable.</p>

@@ -52,8 +52,10 @@ describe('Instagram Manager', () => {
     expect(root.textContent).toContain('Not connected');
     expect(root.querySelectorAll('nav button:disabled')).toHaveLength(3);
     page.select(true);
+    page.provider(false);
     fixture.detectChanges();
     expect(root.querySelector('input[type=password]')).toBeTruthy();
+    expect(root.querySelector('input[type=datetime-local]')).toBeNull();
     await page.submit();
     http.expectNone(connect);
   });
@@ -70,6 +72,7 @@ describe('Instagram Manager', () => {
   it.each([201, 422])('sends a CSRF-protected POST and clears secrets on %i', async (code) => {
     await load();
     page.select(true);
+    page.provider(false);
     fixture.detectChanges();
     const token = crypto.randomUUID();
     const id = '17841401234567890';
@@ -81,7 +84,7 @@ describe('Instagram Manager', () => {
     await Promise.resolve();
     const request = http.expectOne({ method: 'POST', url: connect });
     expect(request.request.headers.get('X-XSRF-TOKEN')).toBe('encoded=');
-    expect(request.request.body).toEqual({ instagram_user_id: id, access_token: token, token_expires_at: null });
+    expect(request.request.body).toEqual({ instagram_user_id: id, access_token: token });
     if (code === 201) {
       request.flush(
         { data: { ...disconnected, status: 'connected', username: 'atelier', instagram_user_id: id } },
@@ -96,6 +99,35 @@ describe('Instagram Manager', () => {
     expect(page.form.controls.access_token.value).toBe('');
     expect(root.textContent).toContain(code === 201 ? '@atelier' : 'Check the Instagram user ID');
   });
+  it.each([
+    ['scoped_id', 'app-scoped ID'],
+    ['id_mismatch', 'does not match'],
+    ['token_rejected', 'rejected the token'],
+    ['token_expired', 'has expired'],
+    ['permission_denied', 'denied profile access'],
+    ['provider_rejected', 'rejected the profile request'],
+  ])('explains %s without reflecting raw messages', async (reason, expected) => {
+    await load();
+    page.select(true);
+    page.provider(false);
+    const token = crypto.randomUUID();
+    page.form.patchValue({ instagram_user_id: '12345', access_token: token });
+    const submitted = page.submit();
+    http.expectOne(apiOrigin + '/sanctum/csrf-cookie').flush(null);
+    await Promise.resolve();
+    http
+      .expectOne(connect)
+      .flush(
+        { reason, message: token, verified_profile: { username: 'atelier', instagram_user_id: '67890' } },
+        { status: 422, statusText: 'Unprocessable' },
+      );
+    await submitted;
+    expect(page.error()).toContain(expected);
+    expect(page.error()).not.toContain(token);
+    if (reason === 'scoped_id' || reason === 'id_mismatch')
+      expect(page.error()).toContain('@atelier with user ID 67890');
+  });
+
   it('offers retry on status failure without reflecting server details', async () => {
     http.expectOne(status).flush({ message: 'private details' }, { status: 503, statusText: 'Unavailable' });
     await vi.waitFor(() => expect(page.error()).toBeTruthy());
@@ -105,5 +137,95 @@ describe('Instagram Manager', () => {
     void page.load();
     await load();
     expect(root.textContent).toContain('Not connected');
+  });
+
+  async function post(url: string) {
+    http.expectOne(apiOrigin + '/sanctum/csrf-cookie').flush(null);
+    await Promise.resolve();
+    return http.expectOne({ method: 'POST', url: apiOrigin + '/api/v1/instagram/' + url });
+  }
+
+  it('discovers and confirms a specific Page then refreshes with no token in the request', async () => {
+    await load();
+    page.select(true);
+    fixture.detectChanges();
+    expect(root.textContent).toContain('Discover accounts');
+    const token = crypto.randomUUID();
+    page.form.controls.access_token.setValue(token);
+    const discovery = page.submit();
+    const discover = await post('discover');
+    expect(discover.request.body).toEqual({ access_token: token });
+    const account = {
+      facebook_page_id: '111',
+      facebook_page_name: 'Studio',
+      instagram_user_id: '222',
+      username: 'studio',
+    };
+    discover.flush({ data: [{ ...account, facebook_page_id: '333', instagram_user_id: '444' }, account] });
+    await discovery;
+    fixture.detectChanges();
+    expect(root.querySelector('#ig-token')).toBeNull();
+    expect(page.form.controls.access_token.value).toBe('');
+    expect(page.selected()).toBe('');
+    const select = root.querySelector<HTMLSelectElement>('#linked')!;
+    select.value = '111';
+    select.dispatchEvent(new Event('change'));
+    const connecting = page.submit();
+    const request = await post('connect');
+    expect(request.request.body).toEqual({
+      access_token: token,
+      provider: 'facebook',
+      facebook_page_id: '111',
+      instagram_user_id: '222',
+    });
+    const data = {
+      ...account,
+      provider: 'facebook',
+      status: 'connected',
+      followers_count: 0,
+      follows_count: null,
+      media_count: 5,
+      biography: 'Jewellery studio',
+    };
+    request.flush({ data });
+    await connecting;
+    fixture.detectChanges();
+    expect(root.textContent).toContain('Jewellery studio');
+    expect(root.textContent).toContain('Unknown');
+    expect(root.textContent).not.toContain(token);
+    expect(Array.from(root.querySelectorAll('.stats dd'), (e) => e.textContent)).toEqual(['0', '—', '5']);
+    const refreshing = page.refresh();
+    const sync = await post('refresh');
+    expect(sync.request.body).toEqual({});
+    sync.flush({ data: { ...data, followers_count: 7 } });
+    await refreshing;
+    fixture.detectChanges();
+    expect(root.querySelector('.stats dd')?.textContent).toBe('7');
+  });
+
+  it('clears discovery credentials when no linked accounts exist', async () => {
+    await load();
+    page.select(true);
+    page.form.controls.access_token.setValue(crypto.randomUUID());
+    const discovery = page.submit();
+    (await post('discover')).flush({ data: [] });
+    await discovery;
+    expect(page.form.controls.access_token.value).toBe('');
+    expect(page.error()).toContain('No linked');
+  });
+
+  it('reloads status on revocation and removes Refresh', async () => {
+    await load({ ...disconnected, status: 'connected', username: 'studio' });
+    const refreshing = page.refresh();
+    (await post('refresh')).flush({ reason: 'token_rejected' }, { status: 422, statusText: 'Unprocessable' });
+    await vi.waitFor(() =>
+      expect(
+        http.match(status).map((r) => r.flush({ data: { ...disconnected, status: 'revoked', username: 'studio' } })),
+      ).toHaveLength(1),
+    );
+    await refreshing;
+    fixture.detectChanges();
+    expect(root.textContent).toContain('Reconnect required');
+    expect(root.querySelector('.refresh')).toBeNull();
   });
 });

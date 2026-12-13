@@ -1,13 +1,13 @@
 import { DatePipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, DestroyRef, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { IonIcon } from '@ionic/angular';
 import { logoInstagram, lockClosedOutline, shieldCheckmarkOutline } from 'ionicons/icons';
 
 import { AuthService, errorMessage } from '../auth/auth.service';
 
-import { InstagramService, type InstagramAccount } from './instagram.service';
+import { InstagramService, type InstagramAccount, type LinkedAccount } from './instagram.service';
 
 @Component({
   selector: 'app-instagram',
@@ -16,6 +16,7 @@ import { InstagramService, type InstagramAccount } from './instagram.service';
   styleUrl: 'instagram.page.scss',
 })
 export class InstagramPage {
+  private destroyRef = inject(DestroyRef);
   private api = inject(InstagramService);
   private auth = inject(AuthService);
   readonly admin = computed(() => this.auth.user()?.role === 'administrator');
@@ -26,13 +27,20 @@ export class InstagramPage {
   readonly busy = signal(false);
   readonly error = signal('');
   readonly confirmed = signal(false);
+  readonly facebook = signal(true);
+  readonly pages = signal<LinkedAccount[]>([]);
+  readonly selected = signal('');
+  #pendingToken = '';
   readonly form = inject(FormBuilder).nonNullable.group({
     instagram_user_id: ['', [Validators.required, Validators.pattern(/^[1-9][0-9]{0,31}$/)]],
     access_token: ['', [Validators.required, Validators.maxLength(4096), Validators.pattern(/^[A-Za-z0-9._~+/=-]+$/)]],
-    expiration: [''],
   });
 
   constructor() {
+    this.destroyRef.onDestroy(() => {
+      this.#pendingToken = '';
+      this.form.controls.access_token.reset();
+    });
     void this.load();
   }
 
@@ -47,35 +55,85 @@ export class InstagramPage {
 
   select(settings: boolean): void {
     if (this.busy() || !this.account() || (settings && !this.admin())) return;
-    this.form.reset({ instagram_user_id: this.account()?.instagram_user_id ?? '' });
+    this.provider(this.account()?.provider !== 'instagram');
     this.error.set('');
     this.confirmed.set(false);
     this.settings.set(settings);
   }
 
+  provider(facebook: boolean): void {
+    this.facebook.set(facebook);
+    this.error.set('');
+    this.#pendingToken = '';
+    this.pages.set([]);
+    this.selected.set('');
+    this.form.reset({ instagram_user_id: facebook ? '' : (this.account()?.instagram_user_id ?? '') });
+  }
+
+  async refresh(): Promise<void> {
+    if (!this.admin() || this.busy() || this.account()?.status !== 'connected') return;
+    this.busy.set(true);
+    this.confirmed.set(false);
+    this.error.set('');
+    try {
+      this.account.set(await this.api.refresh());
+    } catch (error) {
+      if (error instanceof HttpErrorResponse && [409, 422].includes(error.status)) await this.load();
+      this.error.set(this.message(error));
+    } finally {
+      this.busy.set(false);
+    }
+  }
+
   async submit(): Promise<void> {
     if (!this.admin() || this.busy() || !this.settings()) return;
-    this.form.markAllAsTouched();
     this.error.set('');
-    if (this.form.invalid) return;
-    const { instagram_user_id, access_token, expiration } = this.form.getRawValue();
-    const expires = expiration ? new Date(expiration) : null;
-    if (expires && !(expires.getTime() > Date.now())) {
-      this.error.set('Choose a future expiry date or leave it blank.');
-      return;
+    const token = this.form.controls.access_token;
+    const page = this.pages().find((item) => item.facebook_page_id === this.selected());
+    if (this.pages().length && !page) return;
+    if (!page) {
+      token.markAsTouched();
+      if (!this.facebook()) this.form.markAllAsTouched();
+      if (token.invalid || (!this.facebook() && this.form.invalid)) return;
     }
+    const access_token = this.#pendingToken || token.value;
+    token.reset();
+    this.#pendingToken = '';
     this.busy.set(true);
-    this.form.controls.access_token.reset();
     try {
+      if (this.facebook() && !page) {
+        const pages = await this.api.discover(access_token);
+        if (this.destroyRef.destroyed) return;
+        if (!pages.length) {
+          this.error.set('No linked professional accounts found. Check Page access and the Instagram connection.');
+          return;
+        }
+        this.#pendingToken = access_token;
+        this.pages.set(pages);
+        if (pages.length === 1) this.selected.set(pages[0].facebook_page_id);
+        return;
+      }
       this.account.set(
-        await this.api.connect({ instagram_user_id, access_token, token_expires_at: expires?.toISOString() ?? null }),
+        await this.api.connect(
+          page
+            ? {
+                provider: 'facebook',
+                facebook_page_id: page.facebook_page_id,
+                instagram_user_id: page.instagram_user_id,
+                access_token,
+              }
+            : { instagram_user_id: this.form.controls.instagram_user_id.value, access_token },
+        ),
       );
       this.settings.set(false);
       this.confirmed.set(true);
     } catch (error) {
       this.error.set(this.message(error));
     } finally {
-      this.form.controls.access_token.reset();
+      if (!this.#pendingToken) {
+        this.pages.set([]);
+        this.selected.set('');
+      }
       this.busy.set(false);
     }
   }
@@ -83,9 +141,53 @@ export class InstagramPage {
   private message(error: unknown): string {
     if (error instanceof HttpErrorResponse) {
       if ([401, 403, 419, 429].includes(error.status)) return errorMessage(error);
-      if (error.status === 422)
-        return 'Check the Instagram user ID, token and expiry date. Enter the token again to retry.';
+      if (error.status === 409) return 'Reconnect the account before refreshing.';
+      if (error.status === 422) {
+        const response = error.error;
+        switch (response?.reason) {
+          case 'missing_permissions':
+            return 'Grant pages_show_list, pages_read_engagement and instagram_basic to the app.';
+          case 'page_mismatch':
+            return 'The linked account changed. Discover accounts again to reconnect.';
+          case 'token_expired':
+            return 'The access token has expired. Enter a new token.';
+          case 'token_rejected':
+            return 'Meta rejected the token. Reconnect with a valid token for the selected login method.';
+          case 'permission_denied':
+            return 'Instagram denied profile access. Check the permissions granted to the app.';
+          case 'provider_rejected':
+            return 'Instagram rejected the profile request. Check the app configuration.';
+          case 'scoped_id':
+          case 'id_mismatch': {
+            const profile = response.verified_profile;
+            const reason =
+              response.reason === 'scoped_id'
+                ? 'You entered the app-scoped ID.'
+                : 'The Instagram user ID does not match.';
+            if (
+              /^[1-9][0-9]{0,31}$/.test(profile?.instagram_user_id ?? '') &&
+              /^[A-Za-z0-9._]{1,30}$/.test(profile?.username ?? '')
+            ) {
+              return (
+                reason +
+                ' Instagram returned @' +
+                profile.username +
+                ' with user ID ' +
+                profile.instagram_user_id +
+                '. Confirm this account before re-entering the ID and token.'
+              );
+            }
+            return reason;
+          }
+        }
+        if (response?.errors?.access_token)
+          return 'Check the access token format and enter the token without a Bearer prefix.';
+        if (response?.errors?.instagram_user_id) return 'Check the Instagram user ID and enter the token again.';
+        if (response?.errors?.account) return 'Instagram could not verify these credentials.';
+        return 'Check the Instagram user ID and token. Enter the token again to retry.';
+      }
     }
+    if (!this.settings() && this.account()) return 'Refresh failed. Showing the last saved profile.';
     return this.settings()
       ? 'Unable to verify the account. Enter the token again to retry.'
       : 'Unable to load Instagram account details.';

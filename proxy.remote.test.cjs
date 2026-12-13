@@ -60,10 +60,12 @@ test('scopes secure cookies and forwards only the remote session with its CSRF h
   assert.equal(proxy.secure, true);
 });
 
-test('Instagram proxy permits only status GET and connection POST', () => {
+test('Instagram proxy permits only status GET and discovery, connection and refresh POST', () => {
   for (const [path, method] of [
     ['status', 'GET'],
+    ['discover', 'POST'],
     ['connect', 'POST'],
+    ['refresh', 'POST'],
   ]) {
     const url = '/api/v1/instagram/' + path;
     assert.equal(proxy.bypass({ url, method, headers }), undefined);

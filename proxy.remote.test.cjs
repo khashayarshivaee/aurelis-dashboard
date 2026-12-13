@@ -95,3 +95,30 @@ test('media paths require precise methods, numeric ids and known filters', () =>
   ])
     assert.equal(allowed(suffix), false);
 });
+test('analytics reads and administrator sync have separate allowlists', () => {
+  const read = (suffix, method = 'GET') =>
+    proxy.bypass({ url: '/api/v1/instagram/analytics/' + suffix, method, headers });
+  for (const path of [
+    'overview?days=14',
+    'overview?from=2026-01-01&to=2026-01-14',
+    'content?sort=saved&page=2',
+    'audience',
+    'media/123',
+    'sync-status',
+  ]) {
+    assert.equal(read(path), undefined);
+    assert.equal(read(path, 'POST'), false);
+  }
+  for (const path of [
+    'overview?days=3',
+    'overview?days=7&days=14',
+    'overview?from=2026-01-01&to=2026-03-01',
+    'content?sort=bad',
+    'media/12?x=y',
+    'media/../1',
+    'audience?token=x',
+    'sync',
+  ])
+    assert.equal(read(path), false);
+  assert.equal(read('sync', 'POST'), undefined);
+});

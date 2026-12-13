@@ -1,0 +1,92 @@
+:host {
+  display: block;
+  min-width: 0;
+  background: var(--paper);
+  padding: 20px;
+  border: 1px solid var(--rule);
+  border-radius: var(--panel-radius);
+}
+h3 {
+  margin: 0 0 15px;
+  font-size: 1.55rem;
+}
+.plot,
+.group,
+.legend,
+small {
+  display: flex;
+  gap: 2px;
+  align-items: end;
+}
+.plot {
+  height: 122px;
+  border-bottom: 1px solid var(--rule);
+  margin: 18px 0 6px;
+}
+.group {
+  height: 100%;
+  flex: 1;
+  justify-content: center;
+  gap: 1px;
+}
+i,
+.legend span:before {
+  background: var(--gold);
+}
+i {
+  flex: 1;
+  max-width: 38px;
+}
+.zero {
+  min-height: 1px;
+}
+i + i,
+.legend span + span:before {
+  background: var(--ion-text-color);
+}
+.legend span:before {
+  content: '';
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 6px;
+}
+.legend {
+  gap: 16px;
+  flex-wrap: wrap;
+}
+small {
+  justify-content: space-between;
+  overflow-wrap: anywhere;
+}
+small,
+p,
+.legend,
+details {
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+details {
+  overflow: auto;
+}
+summary {
+  cursor: pointer;
+  padding: 14px 0 0;
+  color: var(--gold);
+}
+table {
+  width: 100%;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  margin-top: 12px;
+}
+th:first-child {
+  text-align: left;
+}
+th,
+td {
+  padding: 5px;
+  border-bottom: 1px solid var(--rule);
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}

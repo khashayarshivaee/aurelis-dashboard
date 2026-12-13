@@ -1,0 +1,141 @@
+<header>
+  <div>
+    <div class="eyebrow">Instagram analytics</div>
+    <h2>{{overview()?.username?'@'+overview()?.username:'Performance'}}</h2>
+    <small>Last complete sync · {{status()?.last_synced_at?(status()?.last_synced_at|date:'medium'):'None yet'}}</small>
+  </div>
+  @if(admin()&&status()?.connection==='connected'){<button
+    class="primary"
+    [disabled]="active()||loading()||range.dirty"
+    (click)="poll(true)"
+  >
+    {{active()?'Syncing…':'Sync Analytics'}}</button
+  >}
+</header>
+<form [formGroup]="range" (ngSubmit)="apply()">
+  <label
+    >Period<select formControlName="days">
+      <option value="7">Last 7 days</option>
+      <option value="14">Last 14 days</option>
+      <option value="30">Last 30 days</option>
+      <option value="custom">Custom dates</option>
+    </select></label
+  >
+  @if(range.controls.days.value==='custom'){
+  <label>From<input type="date" formControlName="from" /></label
+  ><label>To<input type="date" formControlName="to" /></label>}
+  <button type="submit" [disabled]="active()">Apply range</button>
+</form>
+@if(error()){
+<p role="alert">{{error()}} <button (click)="read();poll()">Retry</button></p>
+}
+<div role="status">
+  @if(active()){
+  <p>Synchronizing {{status()?.from}} – {{status()?.to}} · {{status()?.processed}} / {{status()?.total}} steps</p>
+  } @else if(status()?.connection==='expired'||status()?.connection==='revoked'){
+  <p>Connection {{status()?.connection}}. Reconnect in Settings. Saved insights remain available.</p>
+  } @else { @switch(status()?.state){ @case('permission_denied'){
+  <p>Insights permission missing. Ask an administrator to grant {{status()?.permission}} and reconnect.</p>
+  } @case('partial'){
+  <p>
+    Partial sync. Unsupported or unavailable metrics · {{status()?.unavailable?.join(', ')}}. Previously saved values
+    are retained.
+  </p>
+  } @case('failed'){
+  <p>Sync interrupted. Saved values may be stale.</p>
+  } @case('rate_limited'){
+  <p>Instagram rate limit reached. Try again later. Saved values may be stale.</p>
+  } @case('success'){
+  <p>Analytics synchronized · {{status()?.from}} – {{status()?.to}}</p>
+  } }} @if(loading()){
+  <p>Loading analytics…</p>
+  } @if(stale()){
+  <p>Some metrics are over 24 hours old. Sync to refresh.</p>
+  }
+</div>
+@if(overview();as o){
+<p>
+  Complete UTC days · {{o.current.range?.[0]}} – {{o.current.range?.[1]}} @if(o.prior.range){ · Compared with
+  {{o.prior.range[0]}} – {{o.prior.range[1]}}} @else{ · Previous period outside available history}
+</p>
+@if(empty()){
+<p>No account analytics synchronized for this period. Select a range and sync to retrieve available insights.</p>
+}
+<section class="kpis">
+  @for(key of metrics;track key){
+  <div>
+    <small>{{labels[key]}}</small>
+    <strong>{{((key==='followers'?o.followers:o.current.values[key])|number)??'—'}}</strong>
+    @if(key==='followers'){<small>Latest snapshot · {{o.snapshot_date??'Unavailable'}}</small>}
+    @if(key!=='followers'&&change(key)!==null){<small>{{change(key)|number:'1.0-1'}}% vs previous</small>}
+    @if(key!=='followers'&&change(key)===null){<small>Insufficient comparison data</small>}
+  </div>
+  }
+</section>
+<p>
+  Follows · {{o.current.values['follows']??'—'}}　 Unfollows · {{o.current.values['unfollows']??'—'}}. Follower totals
+  begin with the first daily snapshot.
+</p>
+<p>Profile views are unavailable on Graph API v24.0. Profile link taps are reported separately.</p>
+<section class="charts">
+  @for(chart of charts();track chart.title){<app-insight-chart
+    [title]="chart.title"
+    [series]="chart.series"
+    [rows]="chart.rows"
+  />}
+</section>
+<h2>Audience</h2>
+<p>
+  Latest aggregate snapshots · Demographics cover Meta’s rolling 30-day window. Privacy thresholds may limit results.
+</p>
+<section class="charts">
+  @for(pair of dimensions;track pair[0]){
+  <app-insight-chart
+    [title]="pair[1]"
+    [series]="[(pair[0]==='hour'?'Online followers':'Followers')+' · '+(audience()[pair[0]]?.day??'Unavailable')]"
+    [rows]="buckets(pair[0])"
+  />
+  }
+</section>
+<header>
+  <h2>Top content</h2>
+  <label
+    >Rank by<select #order [value]="sort()" (change)="rank(order.value)">
+      @for(option of sortOptions;track option){
+      <option [value]="option">{{labels[option]}}</option>
+      }
+    </select></label
+  >
+</header>
+<p>Lifetime insights · All synchronized posts, independent of the selected account period.</p>
+<app-insight-chart
+  title="Average by format"
+  [series]="[labels[sort()]+' · measured posts in parentheses']"
+  [rows]="formatRows()"
+/>
+@if(ranking();as results){ @for(post of results.data;track post.media_id){
+<article>
+  @if(post.thumbnail_url||(post.media_type!=='VIDEO'&&post.media_url)){<img
+    #preview
+    [src]="post.thumbnail_url||post.media_url"
+    loading="lazy"
+    referrerpolicy="no-referrer"
+    alt=""
+    (error)="preview.hidden=true"
+  />}
+  <div>
+    <small>{{post.kind}} · {{(post.published_at|date:'mediumDate':'UTC')??'Date unavailable'}}</small>
+    @if(post.permalink){<a [href]="post.permalink" target="_blank" rel="noopener noreferrer">Open on Instagram ↗</a>}
+  </div>
+  @for(key of sortOptions;track key){
+  <div><small>{{labels[key]}}</small>{{(post.metrics[key]|number)??'—'}}</div>
+  }
+</article>
+}@empty{
+<p>Sync Instagram content to see published posts here.</p>
+} @if(results.pages>1){
+<footer>
+  <button [disabled]="results.page===1" (click)="rank(sort(),results.page-1)">Previous</button>{{results.page}} /
+  {{results.pages}}<button [disabled]="results.page===results.pages" (click)="rank(sort(),results.page+1)">Next</button>
+</footer>
+} } }

@@ -103,6 +103,11 @@ describe('Instagram content', () => {
     });
     await vi.waitFor(() => expect(gallery.selected()).toBeTruthy());
     fixture.detectChanges();
+    http.expectOne(apiOrigin + '/api/v1/instagram/analytics/media/123').flush({ data: { metrics: { views: 0 } } });
+    await vi.waitFor(() => {
+      fixture.detectChanges();
+      expect(root.textContent).toContain('Lifetime insights');
+    });
     expect(root.querySelector('dialog[open]')).toBeTruthy();
     expect(root.querySelector('dialog a')?.getAttribute('href')).toBe(post.permalink);
     root.querySelector<HTMLButtonElement>('dialog nav button:last-child')!.click();

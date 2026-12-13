@@ -11,10 +11,11 @@ import {
 } from '@angular/core';
 
 import type { Post } from './instagram.service';
+import { MediaInsightsComponent } from './media-insights';
 
 @Component({
   selector: 'app-media-detail',
-  imports: [DatePipe],
+  imports: [DatePipe, MediaInsightsComponent],
   templateUrl: 'media-detail.html',
   styleUrl: 'media-detail.scss',
 })

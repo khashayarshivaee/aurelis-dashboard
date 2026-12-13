@@ -1,0 +1,47 @@
+<h3>{{title()}}</h3>
+@if(maximum();as max){
+<div class="legend">@for(label of series();track label){<span>{{label}}</span>}</div>
+<small>Peak · {{peak()}}</small>
+<div class="plot" aria-hidden="true">
+  @for(row of rows();track $index){
+  <div class="group">
+    @for(value of row.values;track $index){
+    <i
+      [title]="row.label+' · '+series()[$index]+' '+(value??'unavailable')"
+      [style.height.%]="value===null?0:100*value/max"
+      [class.zero]="value===0"
+    ></i>
+    }
+  </div>
+  }
+</div>
+<small>{{rows()[0].label}}<span>{{rows()[rows().length-1].label}}</span></small>
+<details>
+  <summary>View values</summary>
+  <table>
+    <caption>
+      {{title()}}
+    </caption>
+    <thead>
+      <tr>
+        <th scope="col">Group</th>
+        @for(label of series();track label){
+        <th scope="col">{{label}}</th>
+        }
+      </tr>
+    </thead>
+    <tbody>
+      @for(row of rows();track $index){
+      <tr>
+        <th scope="row">{{row.label}}</th>
+        @for(value of row.values;track $index){
+        <td>{{value??'—'}}</td>
+        }
+      </tr>
+      }
+    </tbody>
+  </table>
+</details>
+}@else{
+<p>Insufficient data for this chart.</p>
+}

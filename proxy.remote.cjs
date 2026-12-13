@@ -2,6 +2,9 @@
 const local = 'http://localhost:8100';
 const dashboard = 'https://admin.aurelis.ae';
 const endpoints = new Map([
+  ['/api/v1/instagram/analytics/sync', 'POST'],
+  ['/api/v1/instagram/analytics/sync-status', 'GET'],
+  ['/api/v1/instagram/analytics/audience', 'GET'],
   ['/sanctum/csrf-cookie', 'GET'],
   ['/api/v1/auth/me', 'GET'],
   ['/api/v1/dashboard/overview', 'GET'],
@@ -14,6 +17,34 @@ const endpoints = new Map([
   ['/api/v1/auth/login', 'POST'],
   ['/api/v1/auth/logout', 'POST'],
 ]);
+function analyticsRead(url) {
+  if (/^\/api\/v1\/instagram\/analytics\/media\/[1-9][0-9]{0,31}$/.test(url)) return true;
+  const match = /^\/api\/v1\/instagram\/analytics\/(overview|content)(?:\?([^#?]+))?$/.exec(url);
+  if (!match || url.length > 200) return false;
+  if (!match[2]) return true;
+  const query = new URLSearchParams(match[2]);
+  if (match[1] === 'overview') {
+    if (query.size === 1) return /^(7|14|30)$/.test(query.get('days'));
+    const start = query.get('from'),
+      end = query.get('to');
+    if (
+      query.size !== 2 ||
+      ![start, end].every(
+        (d) =>
+          /^\d{4}-\d\d-\d\d$/.test(d) && Number.isFinite(Date.parse(d)) && new Date(d).toISOString().slice(0, 10) === d,
+      )
+    )
+      return false;
+    const days = (Date.parse(end) - Date.parse(start)) / 86400000;
+    return days >= 0 && days < 30;
+  }
+  const rules = new Map([
+    ['type', /^(image|video|reel|carousel)$/],
+    ['page', /^[1-9]\d{0,5}$/],
+    ['sort', /^(views|reach|shares|saved|total_interactions)$/],
+  ]);
+  return query.size > 0 && [...query].every(([k, v]) => query.getAll(k).length === 1 && rules.get(k)?.test(v));
+}
 function mediaRead(url) {
   const path = '/api/v1/instagram/media';
   if (/^\/api\/v1\/instagram\/media\/[1-9][0-9]{0,31}$/.test(url)) return true;
@@ -43,7 +74,8 @@ module.exports = {
       const { host, origin, referer } = req.headers;
       if (
         host !== 'localhost:8100' ||
-        (endpoints.get(req.url) !== req.method && !(req.method === 'GET' && mediaRead(req.url))) ||
+        (endpoints.get(req.url) !== req.method &&
+          !(req.method === 'GET' && (mediaRead(req.url) || analyticsRead(req.url)))) ||
         !referer?.startsWith(local + '/') ||
         (origin && origin !== local) ||
         (req.method === 'POST' && (origin !== local || !req.headers['x-xsrf-token']))

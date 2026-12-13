@@ -1,0 +1,151 @@
+h1 {
+  margin: 10px 0 24px;
+}
+nav,
+header,
+nav button,
+.privacy,
+.mark {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+nav {
+  flex-wrap: wrap;
+  border-bottom: 1px solid var(--rule);
+  margin-bottom: 28px;
+  gap: 4px clamp(14px, 3vw, 42px);
+}
+nav button {
+  min-height: 44px;
+  font-size: 0.85rem;
+  gap: 6px;
+  border-bottom: 2px solid transparent;
+}
+nav ion-icon {
+  font-size: 13px;
+}
+button:disabled,
+p,
+dt {
+  color: var(--muted);
+}
+[aria-pressed='true'] {
+  color: var(--gold);
+  border-color: currentColor;
+}
+.panel {
+  padding: clamp(20px, 4vw, 48px);
+  background: var(--paper);
+  border: 1px solid var(--rule);
+  border-radius: var(--panel-radius);
+}
+header {
+  flex-wrap: wrap;
+  margin-bottom: 24px;
+}
+h2 {
+  font-size: clamp(1.7rem, 3vw, 2.4rem);
+  margin: 8px 0;
+  overflow-wrap: anywhere;
+}
+header div {
+  min-width: 0;
+}
+.mark,
+.badge {
+  color: var(--gold);
+  background: var(--champagne);
+  border-radius: 40px;
+  padding: 14px;
+}
+.mark ion-icon {
+  font-size: 30px;
+}
+.badge {
+  margin-left: auto;
+  font-size: 0.8rem;
+  padding: 9px 16px;
+}
+dl {
+  display: grid;
+  grid-template-columns: 1fr 2fr;
+  border-top: 1px solid var(--rule);
+  gap: 22px;
+  padding-top: 24px;
+}
+dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+p,
+dl,
+label {
+  font-size: 0.9rem;
+  line-height: 1.6;
+}
+p,
+form {
+  max-width: 40rem;
+}
+.note,
+.privacy {
+  font-size: 0.8rem;
+  margin: 22px 0 0;
+}
+fieldset {
+  padding: 0;
+  border: 0;
+  margin: 0;
+  min-width: 0;
+}
+label {
+  display: block;
+  margin: 20px 0 6px;
+}
+input {
+  display: block;
+  width: 100%;
+  border: 1px solid #aba397;
+  padding: 14px;
+  background: transparent;
+  color: inherit;
+  min-width: 0;
+}
+[role='alert'] {
+  color: #923d26;
+}
+.primary {
+  margin-top: 24px;
+  max-width: 16rem;
+  background: var(--ion-text-color);
+  color: var(--ion-background-color);
+}
+@media (max-width: 640px) {
+  .badge {
+    margin: 0;
+  }
+  dl {
+    grid-template-columns: 1fr;
+    gap: 4px;
+  }
+  dd {
+    margin-bottom: 12px;
+  }
+  .primary {
+    max-width: none;
+  }
+}
+@media (max-width: 520px) {
+  nav {
+    gap: 4px 8px;
+    justify-content: space-between;
+  }
+  nav button {
+    font-size: 0.77rem;
+    gap: 3px;
+  }
+  nav ion-icon {
+    display: none;
+  }
+}

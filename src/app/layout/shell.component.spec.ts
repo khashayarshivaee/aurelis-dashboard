@@ -28,7 +28,7 @@ describe('Authenticated workspace', () => {
     user.set({ ...account, role: 'administrator' });
     fixture.detectChanges();
     expect(root.querySelector<HTMLButtonElement>('.desktop [aria-label^="Team"]')?.disabled).toBe(true);
-    expect(root.querySelectorAll('.desktop nav a')).toHaveLength(1);
+    expect(root.querySelectorAll('.desktop nav a')).toHaveLength(2);
     root.querySelector<HTMLButtonElement>('.desktop .collapse')?.click();
     fixture.detectChanges();
     expect(root.querySelector('.frame.compact')).toBeTruthy();

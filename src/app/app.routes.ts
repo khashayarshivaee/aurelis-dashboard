@@ -15,6 +15,12 @@ export const routes: Routes = [
     canActivateChild: [authGuard],
     children: [
       {
+        path: 'instagram',
+        title: 'Instagram Manager · AURELIS',
+        data: { heading: 'Instagram' },
+        loadComponent: () => import('./instagram/instagram.page').then((m) => m.InstagramPage),
+      },
+      {
         path: '',
         title: 'Overview · AURELIS',
         data: { heading: 'Overview' },

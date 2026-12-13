@@ -9,7 +9,7 @@
       <app-profile />
     </header>
     <ion-content
-      ><main><router-outlet (activate)="onPageChange()" /></main
+      ><main><router-outlet #feature="outlet" (activate)="onPageChange(feature)" /></main
     ></ion-content>
   </div>
 </div>

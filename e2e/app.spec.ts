@@ -40,7 +40,8 @@ for (const width of [390, 820, 1440]) {
     await expect(welcome).toBeVisible();
     await expect(page.getByText('First recorded login')).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Website Traffic' })).toBeVisible();
-    await expect(page.getByText('Coming soon')).toHaveCount(4);
+    await expect(page.getByText('Coming soon')).toHaveCount(3);
+    await expect(page.getByRole('link', { name: /Instagram Account connection/ })).toBeVisible();
     if (width < 1024) {
       await page.getByRole('button', { name: 'Open navigation' }).click();
       const drawer = page.getByRole('dialog', { name: 'Navigation' });

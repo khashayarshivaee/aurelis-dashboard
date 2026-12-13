@@ -5,6 +5,8 @@ const endpoints = new Map([
   ['/sanctum/csrf-cookie', 'GET'],
   ['/api/v1/auth/me', 'GET'],
   ['/api/v1/dashboard/overview', 'GET'],
+  ['/api/v1/instagram/status', 'GET'],
+  ['/api/v1/instagram/connect', 'POST'],
   ['/api/v1/auth/login', 'POST'],
   ['/api/v1/auth/logout', 'POST'],
 ]);

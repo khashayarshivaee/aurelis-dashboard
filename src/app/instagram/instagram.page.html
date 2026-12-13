@@ -1,0 +1,89 @@
+<div class="eyebrow">Workspace</div>
+<h1>Instagram Manager</h1>
+<nav aria-label="Instagram Manager">
+  <button [attr.aria-pressed]="!settings()" (click)="select(false)" [disabled]="busy()">Overview</button>
+  @for(label of unavailable;track label){
+  <button disabled [attr.aria-label]="label+' — unavailable'" title="Coming soon">
+    {{label}} <ion-icon [icon]="icons.lockClosedOutline" />
+  </button>
+  } @if(admin()){
+  <button [attr.aria-pressed]="settings()" [disabled]="!account()||busy()" (click)="select(true)">Settings</button>
+  }
+</nav>
+@if(error()){
+<p role="alert">{{error()}}</p>
+} @if(account();as details){ @if(settings()&&admin()){
+<section class="panel">
+  <div class="eyebrow">Administrator access</div>
+  <h2>Account connection</h2>
+  <p>
+    Use the professional account’s Instagram Login credentials. A successful verification replaces the current
+    connection.
+  </p>
+  <form [formGroup]="form" (ngSubmit)="submit()" novalidate autocomplete="off">
+    <fieldset [disabled]="busy()">
+      <label for="ig-id">Instagram User ID</label>
+      <input id="ig-id" formControlName="instagram_user_id" inputmode="numeric" required maxlength="32" />
+      @if(form.controls.instagram_user_id.touched&&form.controls.instagram_user_id.invalid){<small role="alert"
+        >Enter a numeric Instagram user ID.</small
+      >}
+      <label for="ig-token">Access Token</label>
+      <input
+        id="ig-token"
+        type="password"
+        formControlName="access_token"
+        autocomplete="off"
+        spellcheck="false"
+        maxlength="4096"
+        required
+      />
+      @if(form.controls.access_token.touched&&form.controls.access_token.invalid){<small role="alert"
+        >Enter an access token without spaces.</small
+      >}
+      <label for="ig-expiry">Token expiry · optional, local time</label>
+      <input id="ig-expiry" type="datetime-local" formControlName="expiration" />
+      <p class="privacy">
+        <ion-icon [icon]="icons.shieldCheckmarkOutline" />Tokens are encrypted on the server and cannot be viewed here.
+      </p>
+      <button type="submit" class="primary">{{busy()?'Verifying…':'Verify and connect'}}</button>
+    </fieldset>
+  </form>
+</section>
+} @else { @if(confirmed()){
+<p role="status">Instagram account verified and saved.</p>
+}
+<section class="panel">
+  <header>
+    <div class="mark"><ion-icon [icon]="icons.logoInstagram" /></div>
+    <div>
+      <div class="eyebrow">Professional account</div>
+      <h2>{{details.username?'@'+details.username:'Instagram account'}}</h2>
+    </div>
+    <span class="badge"
+      >{{details.status==='disconnected'?'Not connected':details.status==='expired'?'Token expired':'Connected'}}</span
+    >
+  </header>
+  @if(details.status==='disconnected'){
+  <p>
+    {{admin()?'Connect an Instagram professional account to verify its identity.':'An administrator can connect the
+    Instagram professional account.'}}
+  </p>
+  } @else {
+  <dl>
+    <dt>Instagram User ID</dt>
+    <dd>{{details.instagram_user_id}}</dd>
+    <dt>Token expiration</dt>
+    <dd>{{details.token_expires_at?(details.token_expires_at|date:'medium'):'Unknown'}}</dd>
+    <dt>Last profile sync</dt>
+    <dd>{{details.last_synced_at?(details.last_synced_at|date:'medium'):'Not yet synced'}}</dd>
+  </dl>
+  } @if(admin()){
+  <button class="primary" (click)="select(true)">{{details.username?'Update connection':'Connect account'}}</button>
+  }
+</section>
+<p class="note">Content, Calendar and Media are coming soon. Publishing is unavailable.</p>
+} } @else if(error()){
+<button class="primary" (click)="load()">Try again</button>
+} @else {
+<p role="status">Loading account details…</p>
+}

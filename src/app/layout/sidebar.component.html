@@ -20,6 +20,7 @@
       @if ($first) {
         <a
           routerLink="/home"
+          [routerLinkActiveOptions]="{ exact: true }"
           routerLinkActive="active"
           ariaCurrentWhenActive="page"
           aria-label="Overview"
@@ -33,12 +34,28 @@
         </a>
       }
       @for (item of group.items; track item.label) {
-        <button disabled [attr.aria-label]="item.label + ' — unavailable'" [title]="item.label + ' — unavailable'">
-          <ion-icon [icon]="item.icon" />
-          @if (!compact()) {
-            {{ item.label }} <ion-icon class="lock" [icon]="icons.lockClosedOutline" />
-          }
-        </button>
+        @if (item.route) {
+          <a
+            [routerLink]="item.route"
+            routerLinkActive="active"
+            ariaCurrentWhenActive="page"
+            [attr.aria-label]="item.label"
+            [title]="item.label"
+            (click)="dismiss.emit()"
+          >
+            <ion-icon [icon]="item.icon" />
+            @if (!compact()) {
+              {{ item.label }}
+            }
+          </a>
+        } @else {
+          <button disabled [attr.aria-label]="item.label + ' — unavailable'" [title]="item.label + ' — unavailable'">
+            <ion-icon [icon]="item.icon" />
+            @if (!compact()) {
+              {{ item.label }} <ion-icon class="lock" [icon]="icons.lockClosedOutline" />
+            }
+          </button>
+        }
       }
     </section>
   }

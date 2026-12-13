@@ -7,7 +7,13 @@
 <section>
   <h2>Workspace</h2>
   <div class="modules">
-    @for(item of modules;track item.label){
+    @for(item of modules;track item.label){ @if(item.route){
+    <a [routerLink]="item.route">
+      <div class="status"><ion-icon [icon]="item.icon" /><ion-icon [icon]="icons.arrowForwardOutline" /></div>
+      <h3>{{item.label}}</h3>
+      <p>{{item.description}}</p>
+    </a>
+    } @else {
     <article>
       <div class="status">
         <ion-icon [icon]="item.icon" /><span><ion-icon [icon]="icons.lockClosedOutline" />Coming soon</span>
@@ -15,7 +21,7 @@
       <h3>{{item.label}}</h3>
       <p>{{item.description}}</p>
     </article>
-    }
+    } }
   </div>
 </section>
 <section>

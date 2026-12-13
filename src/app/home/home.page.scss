@@ -1,5 +1,6 @@
 .welcome,
 article,
+.modules a,
 .empty {
   background: var(--paper);
   border: 1px solid var(--rule);
@@ -47,6 +48,14 @@ h2 {
   grid-template-columns: repeat(4, 1fr);
   gap: 16px;
 }
+.modules a {
+  color: inherit;
+  text-decoration: none;
+}
+.modules a:hover {
+  border-color: var(--gold);
+}
+.modules a,
 article {
   padding: clamp(16px, 1.55vw, 26px);
 }
@@ -109,6 +118,7 @@ p {
   .modules {
     gap: 10px;
   }
+  .modules a,
   article {
     padding: 14px;
   }

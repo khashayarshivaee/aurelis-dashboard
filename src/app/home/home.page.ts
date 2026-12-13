@@ -1,4 +1,5 @@
 import { Component, inject } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { IonIcon } from '@ionic/angular';
 import { arrowForwardOutline, timeOutline, lockClosedOutline } from 'ionicons/icons';
 
@@ -11,7 +12,7 @@ import { OverviewStatisticsComponent } from './overview-statistics.component';
   selector: 'app-home',
   templateUrl: 'home.page.html',
   styleUrls: ['home.page.scss'],
-  imports: [IonIcon, OverviewStatisticsComponent],
+  imports: [RouterLink, IonIcon, OverviewStatisticsComponent],
 })
 export class HomePage {
   readonly auth = inject(AuthService);

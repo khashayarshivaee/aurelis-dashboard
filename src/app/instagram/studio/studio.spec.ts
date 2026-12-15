@@ -50,7 +50,7 @@ describe('Publishing Studio', () => {
     vi.restoreAllMocks();
     document.cookie = 'XSRF-TOKEN=; Max-Age=0; Path=/';
   });
-  async function init(admin = true): Promise<void> {
+  async function init(admin = true, stories = false): Promise<void> {
     fixture.componentRef.setInput('admin', admin);
     fixture.componentRef.setInput('username', 'studio');
     fixture.detectChanges();
@@ -60,7 +60,7 @@ describe('Publishing Studio', () => {
       http.expectOne(studioRoot + 'capabilities').flush({
         data: {
           identity: 'facebook:123:0',
-          types: ['carousel', 'post', 'reel'],
+          types: stories ? ['carousel', 'post', 'reel', 'story'] : ['carousel', 'post', 'reel'],
           video_mb: 500,
           image_mb: 8,
           used: 1,
@@ -99,6 +99,40 @@ describe('Publishing Studio', () => {
     fixture.detectChanges();
     expect(root.querySelector('img')?.src).toBe(studioRoot + 'assets/7');
     expect(root.querySelector('img')?.crossOrigin).toBe('use-credentials');
+  });
+  it.each([
+    ['photo.jpg', 'image/jpeg', 'image'],
+    ['video.mp4', 'video/mp4', 'video'],
+    ['video.mov', 'video/quicktime', 'video'],
+  ])('creates, previews and schedules a Facebook Story with %s', async (name, mime, kind) => {
+    await init(true, true);
+    expect(root.textContent).toContain('+ story');
+    const creating = page.create('story');
+    const create = http.expectOne(studioRoot + 'posts');
+    expect(create.request.body).toEqual({ type: 'story', identity: 'facebook:123:0' });
+    const story = { ...draft, type: 'story' };
+    create.flush({ data: story });
+    await creating;
+    fixture.detectChanges();
+    expect(root.querySelector('textarea')).toBeNull();
+    expect(root.querySelector<HTMLInputElement>('input[type=file]')?.accept).toContain(mime);
+    const file = new File(['original'], name, { type: mime });
+    const upload = page.files([file] as unknown as FileList);
+    const request = http.expectOne(studioRoot + 'posts/1/upload');
+    expect(request.request.body.get('file')).toBe(file);
+    const attached = { ...story, revision: 2, assets: [{ id: 7, kind }] };
+    request.flush({ data: attached });
+    await upload;
+    fixture.detectChanges();
+    expect(root.querySelector<HTMLMediaElement>(kind === 'image' ? 'img' : 'video')?.src).toBe(studioRoot + 'assets/7');
+    expect(root.querySelector('input[type=file]')).toBeNull();
+    page.schedule = '2030-01-01T10:00';
+    const scheduling = page.command('schedule');
+    const schedule = http.expectOne(studioRoot + 'posts/1/schedule');
+    expect(schedule.request.body.scheduled_at).toBe(page.schedule);
+    schedule.flush({ data: { ...attached, status: 'scheduled', scheduled_at: '2030-01-01T06:00:00Z' } });
+    await scheduling;
+    expect(page.selected()?.status).toBe('scheduled');
   });
   it('offers original MOV and MP4 files and displays a safe rejection', async () => {
     await init();

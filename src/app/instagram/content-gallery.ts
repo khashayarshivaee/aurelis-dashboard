@@ -52,12 +52,21 @@ export class ContentGalleryComponent {
         this.loading.set(false);
         return;
       }
-      if (wasRunning && !this.syncing()) this.connectionChanged.emit();
-      if (initial || (!this.syncing() && wasRunning)) await this.load();
+      if (wasRunning && !this.syncing()) await this.afterSync(status);
+      else if (initial) await this.load();
     } catch {
       this.error.set('Unable to check synchronization. Try again.');
       this.loading.set(false);
     }
+  }
+  private async afterSync(status: SyncStatus): Promise<void> {
+    this.connectionChanged.emit();
+    if (status.state === 'success') {
+      this.selected.set(null);
+      this.result.set(null);
+      this.mode.reset('full');
+    }
+    await this.load(1);
   }
   private poll(): void {
     clearTimeout(this.timer);
@@ -71,10 +80,7 @@ export class ContentGalleryComponent {
       const status = await this.api.sync(this.mode.value);
       this.status.set(status);
       if (['queued', 'running'].includes(status.state)) this.poll();
-      else {
-        this.connectionChanged.emit();
-        await this.load();
-      }
+      else await this.afterSync(status);
     } catch (error) {
       if (error instanceof HttpErrorResponse && error.status === 409) {
         await this.check(true);
@@ -116,12 +122,14 @@ export class ContentGalleryComponent {
   }
   async open(post: Post): Promise<void> {
     if (this.opening()) return;
+    const request = this.generation;
     this.opening.set(true);
     this.error.set('');
     try {
-      this.selected.set(await this.api.detail(post.media_id));
+      const detail = await this.api.detail(post.media_id);
+      if (request === this.generation) this.selected.set(detail);
     } catch {
-      this.error.set('Post unavailable. Refresh the gallery and try again.');
+      if (request === this.generation) this.error.set('Post unavailable. Refresh the gallery and try again.');
     } finally {
       this.opening.set(false);
     }

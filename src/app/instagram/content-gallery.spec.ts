@@ -156,6 +156,9 @@ describe('Instagram content', () => {
   it('submits one CSRF protected sync and tracks progress to completion', async () => {
     await load();
     document.cookie = 'XSRF-TOKEN=example; Path=/';
+    const second = gallery.load(2);
+    http.expectOne(base + '?page=2').flush({ data: [post], meta: { current_page: 2, last_page: 2, total: 13 } });
+    await second;
     const start = gallery.sync();
     await gallery.sync();
     http.expectOne(apiOrigin + '/sanctum/csrf-cookie').flush(null);
@@ -166,13 +169,21 @@ describe('Instagram content', () => {
     req.flush({ data: { ...state, state: 'queued' } });
     await start;
     expect(gallery.syncing()).toBe(true);
+    const pending = gallery.open(gallery.result()!.data[0]);
+    const stale = http.expectOne(base + '/123');
     const check = gallery.check();
-    http.expectOne(base + '/sync-status').flush({ data: { ...state, state: 'success', processed: 1 } });
+    http.expectOne(base + '/sync-status').flush({ data: { ...state, state: 'success', processed: 0, total: 0 } });
     await vi.waitFor(() => expect(gallery.syncing()).toBe(false));
-    http.expectOne(base + '?page=1').flush({ data: [post], meta: { current_page: 1, last_page: 1 } });
+    http.expectOne(base + '?page=1').flush({ data: [], meta: { current_page: 1, last_page: 1, total: 0 } });
+    stale.flush({ data: post });
+    await pending;
     await check;
     fixture.detectChanges();
     expect(root.textContent).toContain('Sync complete');
+    expect(gallery.selected()).toBeNull();
+    expect(gallery.result()?.meta).toEqual({ current_page: 1, last_page: 1, total: 0 });
+    expect(root.querySelector('.card')).toBeNull();
+    expect(root.textContent).not.toContain('Next');
   });
   it.each([
     ['failed', 'No changes were saved'],

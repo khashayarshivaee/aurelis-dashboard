@@ -62,13 +62,12 @@
           type="file"
           #picker
           [multiple]="p.type==='carousel'"
-          [accept]="p.type==='post'?'image/jpeg':p.type==='reel'?'video/mp4':'image/jpeg,video/mp4'"
+          [accept]="p.type==='post'?'image/jpeg':p.type==='reel'?'video/mp4,video/quicktime,.mp4,.mov':'image/jpeg,video/mp4,video/quicktime,.mp4,.mov'"
           (change)="files(picker.files);picker.value=''"
         />
         <small
-          >{{p.type==='carousel'?'2–10 items · ':''}}{{p.type==='reel'||p.type==='story'?'9:16':'4:5 to 1.91:1'}} ·
-          @if(p.type!=='reel'){ JPEG up to {{caps()?.image_mb}} MB } @if(p.type!=='post'){ H.264 MP4 up to
-          {{caps()?.video_mb}} MB · 3–{{p.type==='reel'?900:60}} seconds }</small
+          >{{p.type==='carousel'?'2–10 items · ':''}} @if(p.type!=='reel'){ JPEG up to {{caps()?.image_mb}} MiB }
+          @if(p.type!=='post'){ MP4 or MOV up to {{caps()?.video_mb}} MiB } · Instagram checks the original file.</small
         > </label
       >} @if(!p.assets.length&&p.status!=='draft'){<small>No preview available</small>}
     </section>

@@ -57,9 +57,16 @@ describe('Publishing Studio', () => {
     http.expectOne(studioRoot + 'posts?page=1').flush({ data: [draft], meta: { last_page: 1 } });
     if (admin) {
       await vi.waitFor(() => expect(page.posts()).toHaveLength(1));
-      http
-        .expectOne(studioRoot + 'capabilities')
-        .flush({ data: { identity: 'facebook:123:0', types: ['carousel', 'post'], used: 1, total: 8 } });
+      http.expectOne(studioRoot + 'capabilities').flush({
+        data: {
+          identity: 'facebook:123:0',
+          types: ['carousel', 'post', 'reel'],
+          video_mb: 500,
+          image_mb: 8,
+          used: 1,
+          total: 8,
+        },
+      });
     }
     await vi.waitFor(() => expect(page.busy()).toBe(false));
     fixture.detectChanges();
@@ -92,6 +99,26 @@ describe('Publishing Studio', () => {
     fixture.detectChanges();
     expect(root.querySelector('img')?.src).toBe(studioRoot + 'assets/7');
     expect(root.querySelector('img')?.crossOrigin).toBe('use-credentials');
+  });
+  it('offers original MOV and MP4 files and displays a safe rejection', async () => {
+    await init();
+    page.selected.set({ ...draft, type: 'reel' });
+    fixture.detectChanges();
+    const picker = root.querySelector<HTMLInputElement>('input[type=file]')!;
+    expect(picker.accept).toContain('video/quicktime');
+    expect(picker.accept).toContain('video/mp4');
+    expect(root.textContent).toContain('500 MiB');
+    const file = new File(['original bytes'], 'original.mov', { type: 'video/quicktime' });
+    const upload = page.files([file] as unknown as FileList);
+    const req = http.expectOne(studioRoot + 'posts/1/upload');
+    expect(req.request.body.get('file')).toBe(file);
+    req.flush({ data: { ...draft, type: 'reel', assets: [{ id: 7, kind: 'video' }] } });
+    await upload;
+    fixture.detectChanges();
+    expect(root.querySelector('video')?.src).toBe(studioRoot + 'assets/7');
+    page.selected.set({ ...draft, status: 'failed', error: 'Instagram could not process this media.' });
+    fixture.detectChanges();
+    expect(root.querySelector('[role=alert]')?.textContent).toContain('Instagram could not process');
   });
   it('orders media, preserves caption and confirms immediate publication', async () => {
     await init();

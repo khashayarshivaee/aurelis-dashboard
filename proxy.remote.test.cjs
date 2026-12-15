@@ -146,3 +146,20 @@ test('media proxy forwards credentialed asset reads only for constrained identif
   ])
     assert.equal(asset(path + version), false);
 });
+test('studio permits only typed reads and protected publication commands', () => {
+  const send = (method, path, h = headers) => proxy.bypass({ method, url: '/api/v1/instagram/' + path, headers: h });
+  for (const path of ['posts', 'posts/3/upload', 'posts/2/publish', 'posts/9/order']) {
+    assert.equal(send('POST', 'publishing/' + path), undefined);
+    assert.equal(send('POST', 'publishing/' + path, { ...headers, 'x-xsrf-token': '' }), false);
+  }
+  assert.equal(send('GET', 'publishing/posts?page=1&from=2026-01-01&to=2026-02-01'), undefined);
+  for (const path of [
+    'delivery/1/1',
+    'publishing/posts/1/publish',
+    'publishing/posts?url=x',
+    'publishing/posts?page=1&page=2',
+    'publishing/assets/../1',
+  ]) {
+    assert.equal(send('GET', path), false);
+  }
+});

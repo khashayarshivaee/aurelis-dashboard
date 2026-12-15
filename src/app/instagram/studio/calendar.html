@@ -1,0 +1,10 @@
+@for(day of days();track day.date){
+<section [class.today]="day.date===today">
+  <time [attr.datetime]="day.date">{{day.date+'T00:00:00Z'|date:'EEE d MMM':'UTC'}}</time>
+  @for(item of day.items;track item.id){
+  <button (click)="open.emit(item.id)">
+    {{item.published_at||item.scheduled_at||item.created_at|date:'HH:mm':'+0400'}} · {{item.type}}<br />{{item.status}}
+  </button>
+  }
+</section>
+}

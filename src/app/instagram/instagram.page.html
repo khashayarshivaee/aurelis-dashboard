@@ -1,12 +1,23 @@
 <div class="eyebrow">Workspace</div>
 <h1>Instagram Manager</h1>
 <nav aria-label="Instagram Manager">
-  <button [attr.aria-pressed]="!settings()&&!content()&&!analytics()" (click)="select(false)" [disabled]="busy()">
+  <button
+    [attr.aria-pressed]="!settings()&&!content()&&!analytics()&&!studio()"
+    (click)="select(false)"
+    [disabled]="busy()"
+  >
     Overview
   </button>
   <button [attr.aria-pressed]="content()" (click)="select(false,true)" [disabled]="busy()||!account()">Content</button>
   <button [attr.aria-pressed]="analytics()" (click)="select(false,false,true)" [disabled]="busy()||!account()">
     Analytics
+  </button>
+  <button
+    [attr.aria-pressed]="studio()"
+    (click)="select(false,false,false,true)"
+    [disabled]="busy()||account()?.status!=='connected'"
+  >
+    Publishing Studio
   </button>
   @for(label of unavailable;track label){
   <button disabled [attr.aria-label]="label+' — unavailable'" title="Coming soon">
@@ -18,7 +29,9 @@
 </nav>
 @if(error()){
 <p role="alert">{{error()}}</p>
-} @if(account();as details){ @if(analytics()){@if(details.status==="disconnected"){
+} @if(account();as details){ @if(studio()){
+<app-studio [admin]="admin()" [username]="details.username??''" />
+} @else if(analytics()){@if(details.status==="disconnected"){
 <p>Connect Instagram to view analytics.</p>
 }@else{<app-analytics (connectionChanged)="load()" [admin]="admin()" />}} @else if(content()){<app-content-gallery
   [admin]="admin()"

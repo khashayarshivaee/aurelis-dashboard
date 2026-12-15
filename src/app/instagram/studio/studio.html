@@ -1,0 +1,160 @@
+<header>
+  <div>
+    <div class="eyebrow">{{'@'+handle()}} · Dubai time</div>
+    <h2>Publishing Studio</h2>
+  </div>
+  @if(caps();as quota){<small>Publishing quota · {{quota.used}} of {{quota.total}} used</small>}
+  @if(admin()&&!caps()&&!busy()){<button (click)="checkAccess()">Check publishing access</button>}
+</header>
+<nav aria-label="Publishing">
+  @for(tab of views;track tab){
+  <button [disabled]="busy()" [attr.aria-pressed]="!selected()&&view()===tab" (click)="load(tab)">
+    {{tab==='draft'?'Drafts':tab}}
+  </button>
+  }
+</nav>
+@if(error()){
+<p role="alert">{{error()}}</p>
+} @if(progress()!==null){<progress aria-label="Uploading media" max="100" [value]="progress()"></progress>
+{{progress()}}%} @else if(busy()){
+<p role="status">Working…</p>
+} @if(message()){
+<p role="status">{{message()}}</p>
+}
+<fieldset [disabled]="busy()">
+  @if(selected();as p){
+  <header>
+    <h3>{{p.type}} · {{p.status}}</h3>
+    <button (click)="load(view(),page())">Back to list</button>
+    @if(p.status!=='draft'){<button (click)="open(p.id)">Refresh status</button>}
+  </header>
+  @if(p.error){
+  <p role="alert">{{p.error}}</p>
+  }
+  <div class="composer">
+    <section>
+      @if(preview();as src){ @if(asset()?.kind==='image'){<img
+        crossorigin="use-credentials"
+        referrerpolicy="origin"
+        [src]="src"
+        alt="Publication preview"
+      />} @else{<video crossorigin="use-credentials" [src]="src" controls playsinline preload="metadata"></video>}
+      <div class="row">
+        @for(a of p.assets;track a.id){<button [attr.aria-pressed]="active()===$index" (click)="active.set($index)">
+          {{$index+1}}</button
+        >}
+      </div>
+      @if(admin()&&p.status==='draft'){
+      <div class="row">
+        @if(p.type==='carousel'){
+        <button [disabled]="active()===0" (click)="move(-1)">Move earlier</button>
+        <button [disabled]="active()===p.assets.length-1" (click)="move(1)">Move later</button>}
+        <button (click)="command('remove',{asset_id:asset()?.id})">Remove</button>
+      </div>
+      } } @if(eligible()&&p.status==='draft'&&p.assets.length<(p.type==='carousel'?10:1)){
+      <label
+        class="drop"
+        (dragover)="$event.preventDefault()"
+        (drop)="$event.preventDefault();files($event.dataTransfer?.files??null)"
+      >
+        Drop media here or choose a file
+        <input
+          type="file"
+          #picker
+          [multiple]="p.type==='carousel'"
+          [accept]="p.type==='post'?'image/jpeg':p.type==='reel'?'video/mp4':'image/jpeg,video/mp4'"
+          (change)="files(picker.files);picker.value=''"
+        />
+        <small
+          >{{p.type==='carousel'?'2–10 items · ':''}}{{p.type==='reel'||p.type==='story'?'9:16':'4:5 to 1.91:1'}} ·
+          @if(p.type!=='reel'){ JPEG up to {{caps()?.image_mb}} MB } @if(p.type!=='post'){ H.264 MP4 up to
+          {{caps()?.video_mb}} MB · 3–{{p.type==='reel'?900:60}} seconds }</small
+        > </label
+      >} @if(!p.assets.length&&p.status!=='draft'){<small>No preview available</small>}
+    </section>
+    <section>
+      @if(admin()&&p.status==='draft'){ @if(p.type!=='story'){
+      <label
+        >Caption &amp; hashtags<textarea
+          rows="6"
+          maxlength="2200"
+          [(ngModel)]="caption"
+          placeholder="Tell the story behind this piece…"
+        ></textarea>
+      </label>
+      <small>{{caption.length}} / 2200</small>}
+      <div class="row">
+        <button (click)="command('save')">Save draft</button><button (click)="command('delete')">Delete</button>
+      </div>
+      }@else{
+      <p class="text">{{p.caption}}</p>
+      @if(p.published_at||p.scheduled_at){
+      <p>{{p.published_at||p.scheduled_at|date:'d MMM y · HH:mm':'+0400'}}</p>
+      } } @if(admin()){ @if(eligible()&&(p.status==='draft'||p.status==='scheduled')){
+      <label>Publish in Dubai (UTC+4)<input type="datetime-local" [(ngModel)]="schedule" /></label>
+      <div class="row">
+        <button [disabled]="!schedule||p.assets.length<(p.type==='carousel'?2:1)" (click)="command('schedule')">
+          {{p.status==='scheduled'?'Reschedule':'Schedule'}}
+        </button>
+        <button class="primary" [disabled]="p.assets.length<(p.type==='carousel'?2:1)" (click)="command('publish')">
+          Publish now
+        </button>
+      </div>
+      }
+      <div class="row">
+        @if(p.status==='scheduled'||p.status==='failed'||p.status==='queued'){<button (click)="command('edit')">
+          Edit as draft</button
+        >} @if(p.status==='scheduled'||p.status==='queued'){<button (click)="command('cancel')">
+          Cancel publication</button
+        >} @if(eligible()&&p.status==='failed'){<button (click)="command('retry')">Retry now</button>}
+      </div>
+      } @if(p.events?.length){
+      <details>
+        <summary>Activity</summary>
+        @for(event of p.events;track $index){
+        <p>{{event.created_at|date:'d MMM · HH:mm':'+0400'}} · {{event.action}} {{event.error}}</p>
+        }
+      </details>
+      }
+    </section>
+  </div>
+  }@else{ @if(admin()&&caps()&& (view()==='overview'||view()==='draft')){
+  <section>
+    <div class="eyebrow">Create a draft</div>
+    <div class="row">
+      @for(type of caps()?.types;track type){<button class="primary" (click)="create(type)">+ {{type}}</button>}
+    </div>
+  </section>
+  } @if(view()==='calendar'){
+  <header>
+    <h3>{{date()+'T00:00:00Z'|date:'MMMM y':'UTC'}}</h3>
+    <div class="row">
+      <button (click)="navigate(-1)">Previous</button>
+      <button [attr.aria-pressed]="weekly()" (click)="navigate(0,true)">Week</button>
+      <button [attr.aria-pressed]="!weekly()" (click)="navigate(0,false)">Month</button>
+      <button (click)="navigate(1)">Next</button>
+    </div>
+  </header>
+  @if(pages()>1){
+  <p>Showing page {{page()}} of {{pages()}} for this period. Use the controls below for more publications.</p>
+  }
+  <app-studio-calendar [start]="range().from" [weekly]="weekly()" [posts]="posts()" (open)="open($event)" />
+  }@else{
+  <header>
+    <h3>{{view()==='overview'?'Publication history':view()==='draft'?'Drafts':view()}}</h3>
+    <button (click)="load(view(),page())">Refresh</button>
+  </header>
+  @for(item of posts();track item.id){
+  <button class="entry" (click)="open(item.id)">
+    <strong>{{item.type}} · {{item.status}}</strong><span>{{item.caption||'No caption'}}</span>
+    <small>{{item.published_at||item.scheduled_at||item.created_at|date:'d MMM y · HH:mm':'+0400'}}</small>
+  </button>
+  }@empty{ @if(!busy()){
+  <p>No publications here yet.</p>
+  } } } @if(pages()>1){
+  <div class="row">
+    <button [disabled]="page()===1" (click)="load(view(),page()-1)">Previous page</button> Page {{page()}} of
+    {{pages()}} <button [disabled]="page()===pages()" (click)="load(view(),page()+1)">Next page</button>
+  </div>
+  } }
+</fieldset>

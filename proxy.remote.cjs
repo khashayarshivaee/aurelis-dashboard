@@ -17,6 +17,30 @@ const endpoints = new Map([
   ['/api/v1/auth/login', 'POST'],
   ['/api/v1/auth/logout', 'POST'],
 ]);
+function studio(method, url) {
+  const root = '/api/v1/instagram/publishing/';
+  if (!url.startsWith(root) || url.length > 160) return false;
+  const path = url.slice(root.length);
+  if (method === 'POST')
+    return /^posts(?:\/[1-9]\d{0,15}\/(?:save|upload|order|remove|delete|schedule|publish|cancel|retry|edit))?$/.test(
+      path,
+    );
+  if (method !== 'GET') return false;
+  if (/^(?:capabilities|(?:assets|posts)\/[1-9]\d{0,15}|posts)$/.test(path)) return true;
+  if (!path.startsWith('posts?') || path.includes('#')) return false;
+  const params = new URLSearchParams(path.slice(6));
+  const rules = new Map([
+    ['status', /^(draft|scheduled|published|failed)$/],
+    ['page', /^[1-9]\d{0,5}$/],
+    ['from', /^\d{4}-\d\d-\d\d$/],
+    ['to', /^\d{4}-\d\d-\d\d$/],
+  ]);
+  return (
+    params.size > 0 &&
+    params.has('from') === params.has('to') &&
+    [...params].every(([key, v]) => params.getAll(key).length === 1 && rules.get(key)?.test(v))
+  );
+}
 function analyticsRead(url) {
   if (/^\/api\/v1\/instagram\/analytics\/media\/[1-9][0-9]{0,31}$/.test(url)) return true;
   const match = /^\/api\/v1\/instagram\/analytics\/(overview|content)(?:\?([^#?]+))?$/.exec(url);
@@ -81,6 +105,7 @@ module.exports = {
       if (
         host !== 'localhost:8100' ||
         (endpoints.get(req.url) !== req.method &&
+          !studio(req.method, req.url) &&
           !(['GET', 'HEAD'].includes(req.method) && assetRead(req.url)) &&
           !(req.method === 'GET' && (mediaRead(req.url) || analyticsRead(req.url)))) ||
         !referer?.startsWith(local + '/') ||

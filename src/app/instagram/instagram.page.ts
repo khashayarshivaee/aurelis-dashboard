@@ -11,10 +11,19 @@ import { AnalyticsComponent } from './analytics';
 import { ContentGalleryComponent } from './content-gallery';
 import { InstagramAssetPipe } from './instagram-asset.pipe';
 import { InstagramService, type InstagramAccount, type LinkedAccount } from './instagram.service';
+import { StudioComponent } from './studio/studio';
 
 @Component({
   selector: 'app-instagram',
-  imports: [InstagramAssetPipe, AnalyticsComponent, ContentGalleryComponent, DatePipe, IonIcon, ReactiveFormsModule],
+  imports: [
+    StudioComponent,
+    InstagramAssetPipe,
+    AnalyticsComponent,
+    ContentGalleryComponent,
+    DatePipe,
+    IonIcon,
+    ReactiveFormsModule,
+  ],
   templateUrl: 'instagram.page.html',
   styleUrl: 'instagram.page.scss',
 })
@@ -23,7 +32,8 @@ export class InstagramPage {
   private api = inject(InstagramService);
   private auth = inject(AuthService);
   readonly admin = computed(() => this.auth.user()?.role === 'administrator');
-  readonly unavailable = ['Calendar', 'Media'];
+  readonly studio = signal(false);
+  readonly unavailable = ['Media'];
   readonly icons = { logoInstagram, lockClosedOutline, shieldCheckmarkOutline };
   readonly failedAvatar = signal<string | null>(null);
   readonly account = signal<InstagramAccount | null>(null);
@@ -59,7 +69,7 @@ export class InstagramPage {
     }
   }
 
-  select(settings: boolean, content = false, analytics = false): void {
+  select(settings: boolean, content = false, analytics = false, studio = false): void {
     if (this.busy() || !this.account() || (settings && !this.admin())) return;
     this.provider(this.account()?.provider !== 'instagram');
     this.error.set('');
@@ -67,6 +77,7 @@ export class InstagramPage {
     this.settings.set(settings);
     this.content.set(content);
     this.analytics.set(analytics);
+    this.studio.set(studio);
   }
 
   provider(facebook: boolean): void {

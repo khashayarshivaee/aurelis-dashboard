@@ -63,7 +63,7 @@ export function failure(e: unknown): string {
   }
   return errorMessage(e);
 }
-export const customerName = (c: Contact): string => c.name || c.username || 'Instagram user';
+export const customerName = (c: Contact): string => c.name?.trim() || c.username?.trim() || 'Instagram User';
 export function mergeRows<T extends { id: number }>(previous: T[], next: T[]): T[] {
   return Array.from(new Map([...previous, ...next].map((row) => [row.id, row])).values());
 }

@@ -1,8 +1,8 @@
 import { Component, inject, signal, HostListener } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { IonIcon } from '@ionic/angular';
-import { chatbubblesOutline, syncOutline } from 'ionicons/icons';
+import { arrowBackOutline, chatbubblesOutline, syncOutline } from 'ionicons/icons';
 
 import { ConversationListComponent } from './conversation-list';
 import { CustomerDetailsComponent } from './customer-details';
@@ -11,14 +11,14 @@ import { MessageThreadComponent } from './message-thread';
 
 @Component({
   selector: 'app-inbox',
-  imports: [IonIcon, ConversationListComponent, CustomerDetailsComponent, MessageThreadComponent],
+  imports: [IonIcon, RouterLink, ConversationListComponent, CustomerDetailsComponent, MessageThreadComponent],
   providers: [InboxState],
   templateUrl: 'inbox.page.html',
-  styleUrl: 'inbox.page.scss',
+  styleUrls: ['inbox.page.scss', 'inbox-title.scss'],
 })
 export class InboxPage {
   readonly state = inject(InboxState);
-  readonly icons = { chatbubblesOutline, syncOutline };
+  readonly icons = { arrowBackOutline, chatbubblesOutline, syncOutline };
   readonly wide = signal(window.innerWidth >= 1340);
   readonly profile = signal(false);
   private router = inject(Router);

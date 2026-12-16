@@ -81,6 +81,19 @@ describe('Instagram Inbox', () => {
     vi.useRealTimers();
     vi.restoreAllMocks();
   });
+  it('links directly to Instagram without relying on browser history or the current thread', async () => {
+    await start();
+    const link = root.querySelector<HTMLAnchorElement>('a[aria-label="Back to Instagram"]')!;
+    expect(link.getAttribute('href')).toBe('/home/instagram');
+    await open(2);
+    req('conversations/2/messages?page=1').flush(packet([]));
+    await settle();
+    expect(link.getAttribute('href')).toBe('/home/instagram');
+    expect(root.querySelector('button[aria-label="Back to conversations"]')).toBeTruthy();
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
+    link.click();
+    expect(navigate.mock.calls[0][0].toString()).toBe('/home/instagram');
+  });
   it('requires an administrator even on a deep link', async () => {
     await start();
     const guard = () =>
@@ -125,6 +138,17 @@ describe('Instagram Inbox', () => {
     fixture.detectChanges();
     expect(root.querySelector('[role=alert]')).toBeTruthy();
     expect(root.textContent).not.toContain('private error');
+  });
+  it('uses the participant username or Instagram User when profile consent is unavailable', async () => {
+    await start([
+      { ...row, contact: { ...contact, name: null } },
+      { ...second, contact: { ...second.contact, name: ' ', username: null } },
+    ]);
+    const contacts = root.querySelectorAll('.row');
+    expect(contacts[0].querySelector('strong')?.textContent).toBe('sara');
+    expect(contacts[1].querySelector('strong')?.textContent).toBe('Instagram User');
+    expect(contacts[1].querySelector('app-inbox-avatar')?.textContent).toContain('IU');
+    expect(root.querySelector('.row img')).toBeNull();
   });
   it('falls back to initials if a private avatar expires', async () => {
     await start([{ ...row, contact: { ...contact, avatar_available: true } }]);

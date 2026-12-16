@@ -1,5 +1,10 @@
 <div class="top">
-  <h1>Inbox</h1>
+  <div class="title">
+    <a routerLink="/home/instagram" aria-label="Back to Instagram">
+      <ion-icon [icon]="icons.arrowBackOutline" aria-hidden="true" />
+    </a>
+    <h1>Inbox</h1>
+  </div>
   @if(state.total();as count){<span>{{count}} unread</span>}
   <small role="status">{{state.progress()}}</small>
   <button (click)="state.check(true)" [disabled]="state.syncBusy()||state.cooling()" aria-label="Sync inbox">

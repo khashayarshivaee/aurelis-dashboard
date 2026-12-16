@@ -24,6 +24,7 @@ export interface Message {
   id: number;
   direction: 'incoming' | 'outgoing';
   sent_at: string;
+  content_kind?: 'text' | 'attachment' | 'share' | 'story' | 'unsupported' | 'unknown' | null;
   body: string | null;
   attachments: Attachment[];
 }
@@ -39,13 +40,32 @@ export interface Page<T> {
   data: T[];
   meta: { page: number; per_page: number; has_more: boolean };
 }
+export interface InboxConnection {
+  epoch: number;
+  provider: 'unified' | 'facebook_page';
+  username: string;
+  status: 'connected' | 'expired' | 'attention';
+  validated_at: string | null;
+  synced_at: string | null;
+  expires_at: string | null;
+}
 export interface SyncStatus {
+  mode?: 'individual' | 'full' | 'incremental';
+  pages?: number;
+  discovered?: number;
+  skipped?: number;
+  failed?: number;
+  messages_stored?: number;
+  retry_at?: string;
+  synced_at?: string | null;
   state:
     | 'idle'
     | 'queued'
     | 'running'
     | 'success'
     | 'failed'
+    | 'partial'
+    | 'account_mismatch'
     | 'rate_limited'
     | 'permission_denied'
     | 'token_rejected'
@@ -94,10 +114,26 @@ export class InboxService {
   read(id: number, through_id: number): Promise<{ through_id: number }> {
     return this.one<{ through_id: number }>(threadUrl(id) + '/read', { through_id });
   }
+  connection(): Promise<InboxConnection> {
+    return this.one<InboxConnection>(inboxRoot + 'connection');
+  }
+  changeConnection(
+    action: 'connect' | 'verify' | 'disconnect',
+    epoch: number,
+    access_token?: string,
+  ): Promise<InboxConnection> {
+    return this.one<InboxConnection>(
+      inboxRoot + 'connection/' + action,
+      action === 'connect' ? { epoch, access_token } : { epoch },
+    );
+  }
   status(): Promise<SyncStatus> {
     return this.one<SyncStatus>(inboxRoot + 'sync-status');
   }
-  sync(): Promise<SyncStatus> {
-    return this.one<SyncStatus>(inboxRoot + 'sync', { mode: 'incremental' });
+  sync(conversationId?: number): Promise<SyncStatus> {
+    return this.one<SyncStatus>(
+      inboxRoot + 'sync',
+      conversationId ? { conversation_id: conversationId } : { mode: 'incremental' },
+    );
   }
 }

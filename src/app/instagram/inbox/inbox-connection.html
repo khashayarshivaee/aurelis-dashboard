@@ -1,0 +1,54 @@
+<div class="eyebrow">Administrator access</div>
+<h2>Instagram Inbox Connection</h2>
+<p>
+  Connect a dedicated Unified Login token to sync customer conversations. Publishing and analytics keep their existing
+  credentials.
+</p>
+@if(connection();as c){ @let unified=c.provider==='unified';
+<dl>
+  <div>
+    <dt>Active provider</dt>
+    <dd>{{unified?'Unified Login':'Facebook Page'}}</dd>
+  </div>
+  <div>
+    <dt>Account</dt>
+    <dd>{{'@'+c.username}}</dd>
+  </div>
+  <div>
+    <dt>Status</dt>
+    <dd>{{c.status==='expired'?'Expired':c.status==='attention'?'Check access':'Connected'}}</dd>
+  </div>
+  <div>
+    <dt>Last validation</dt>
+    <dd>{{(c.validated_at|date:'medium')||'Not yet verified'}}</dd>
+  </div>
+  <div>
+    <dt>Last successful sync</dt>
+    <dd>{{(c.synced_at|date:'medium')||'No sync recorded'}}</dd>
+  </div>
+  @if(c.expires_at){
+  <div>
+    <dt>Expires</dt>
+    <dd>{{c.expires_at|date:'medium'}}</dd>
+  </div>
+  }
+</dl>
+@if(editing()){
+<form autocomplete="off" (submit)="submit($event,token)">
+  <label for="inbox-token">Unified Login System User Access Token</label>
+  <input id="inbox-token" #token required type="password" maxlength="4096" autocomplete="off" spellcheck="false" />
+  <button class="save" type="submit">Verify and connect</button>
+  <button type="button" (click)="cancel(token)">Cancel</button>
+</form>
+}@else{
+<button class="save" [disabled]="busy()" (click)="editing.set(true)">
+  {{unified?'Replace Token':'Connect Token'}}
+</button>
+<button [disabled]="busy()" (click)="request('verify')">Verify Connection</button>
+@if(unified){<button [disabled]="busy()" (click)="request('disconnect')">Disconnect</button>} } }@else if(!busy()){
+<button (click)="request()">Reload connection</button>
+} @if(error()){
+<p role="alert">{{error()}}</p>
+} @if(busy()||notice()){
+<p role="status">{{busy()?'Checking Inbox connection…':notice()}}</p>
+}

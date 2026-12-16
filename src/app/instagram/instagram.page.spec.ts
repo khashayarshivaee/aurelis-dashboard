@@ -244,4 +244,61 @@ describe('Instagram Manager', () => {
     expect(root.textContent).toContain('Reconnect required');
     expect(root.querySelector('.refresh')).toBeNull();
   });
+  it('manages independent Inbox access and clears credentials on submit and cancellation', async () => {
+    await load({ ...disconnected, provider: 'facebook', status: 'connected', username: 'studio' });
+    page.select(true);
+    fixture.detectChanges();
+    const url = apiOrigin + '/api/v1/instagram/inbox/connection';
+    const legacy = { provider: 'facebook_page', epoch: 0, status: 'connected', username: 'studio' };
+    const unified = { ...legacy, provider: 'unified', epoch: 1 };
+    const panel = root.querySelector<HTMLElement>('app-inbox-connection')!;
+    const click = (label: string) => {
+      Array.from(panel.querySelectorAll('button'))
+        .find((b) => b.textContent?.trim() === label)!
+        .click();
+      fixture.detectChanges();
+    };
+    const settle = async () => {
+      await Promise.resolve();
+      await Promise.resolve();
+      await Promise.resolve();
+      fixture.detectChanges();
+    };
+    http.expectOne(url).flush({ data: legacy });
+    await settle();
+    expect(panel.textContent).toContain('Facebook Page');
+    click('Connect Token');
+    const input = panel.querySelector('input')!;
+    expect(input.type).toBe('password');
+    const token = crypto.randomUUID();
+    input.value = token;
+    click('Verify and connect');
+    expect(input.value).toBe('');
+    const save = http.expectOne(url + '/connect');
+    expect(save.request.body).toEqual({ epoch: 0, access_token: token });
+    expect(save.request.withCredentials).toBe(true);
+    save.flush({ data: unified });
+    await settle();
+    click('Replace Token');
+    const replacement = panel.querySelector('input')!;
+    expect(replacement.value).toBe('');
+    replacement.value = token;
+    click('Cancel');
+    expect(replacement.value).toBe('');
+    click('Verify Connection');
+    const verify = http.expectOne(url + '/verify');
+    expect(verify.request.body).toEqual({ epoch: 1 });
+    verify.flush({ message: token }, { status: 422, statusText: 'Invalid' });
+    await settle();
+    expect(panel.textContent).not.toContain(token);
+    expect(panel.textContent).toContain('Verification failed');
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValueOnce(true);
+    click('Disconnect');
+    http.expectNone(url + '/disconnect');
+    click('Disconnect');
+    http.expectOne(url + '/disconnect').flush({ data: legacy });
+    await settle();
+    expect(panel.textContent).toContain('Facebook Page');
+    confirm.mockRestore();
+  });
 });

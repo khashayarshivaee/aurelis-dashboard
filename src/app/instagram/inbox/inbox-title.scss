@@ -1,3 +1,28 @@
+@media (prefers-reduced-motion: no-preference) {
+  .spinning {
+    animation: spin 1.8s linear infinite;
+  }
+  @keyframes spin {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+}
+@media (max-width: 680px) {
+  .top:has(small:not(:empty)) {
+    flex-wrap: wrap;
+    row-gap: 0;
+    padding-bottom: 8px;
+  }
+  .top small:not(:empty) {
+    order: 1;
+    flex: 0 0 100%;
+    text-align: left;
+  }
+  .top button {
+    margin-left: auto;
+  }
+}
 .title {
   display: flex;
   align-items: center;

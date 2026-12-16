@@ -8,7 +8,7 @@
   @if(state.total();as count){<span>{{count}} unread</span>}
   <small role="status">{{state.progress()}}</small>
   <button (click)="state.check(true)" [disabled]="state.syncBusy()||state.cooling()" aria-label="Sync inbox">
-    <ion-icon [icon]="icons.syncOutline" /> Sync
+    <ion-icon [icon]="icons.syncOutline" [class.spinning]="state.syncBusy()" /> Sync
   </button>
 </div>
 <section

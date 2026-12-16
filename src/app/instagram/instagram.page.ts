@@ -10,6 +10,7 @@ import { AuthService, errorMessage } from '../auth/auth.service';
 
 import { AnalyticsComponent } from './analytics';
 import { ContentGalleryComponent } from './content-gallery';
+import { InboxConnectionComponent } from './inbox/inbox-connection';
 import { InstagramAssetPipe } from './instagram-asset.pipe';
 import { InstagramService, type InstagramAccount, type LinkedAccount } from './instagram.service';
 import { StudioComponent } from './studio/studio';
@@ -18,6 +19,7 @@ import { StudioComponent } from './studio/studio';
   selector: 'app-instagram',
   imports: [
     RouterLink,
+    InboxConnectionComponent,
     StudioComponent,
     InstagramAssetPipe,
     AnalyticsComponent,

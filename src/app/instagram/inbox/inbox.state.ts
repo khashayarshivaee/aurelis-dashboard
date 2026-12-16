@@ -13,6 +13,7 @@ export class InboxState {
   private pollTimer?: ReturnType<typeof setTimeout>;
   private cooldownTimer?: ReturnType<typeof setTimeout>;
   private syncVersion = 0;
+  private pollFailures = 0;
   private page = 0;
   private query = '';
   readonly rows = signal<Conversation[]>([]);
@@ -100,7 +101,7 @@ export class InboxState {
     clearTimeout(this.cooldownTimer);
     this.cooldownTimer = setTimeout(() => this.cooling.set(false), 60000);
   }
-  async check(start = false): Promise<void> {
+  async check(start = false, conversationId?: number): Promise<void> {
     if (this.destroy.destroyed || (start && (this.syncBusy() || this.cooling()))) return;
     const check = ++this.syncVersion;
     const wasRunning = this.syncBusy() || start;
@@ -111,32 +112,46 @@ export class InboxState {
     try {
       let result: SyncStatus;
       try {
-        result = await (start ? this.api.sync() : this.api.status());
+        result = await (start ? this.api.sync(conversationId) : this.api.status());
       } catch (e) {
         if (start && e instanceof HttpErrorResponse && e.status === 409) result = await this.api.status();
         else throw e;
       }
       if (this.destroy.destroyed || check !== this.syncVersion) return;
+      this.pollFailures = 0;
       const running = ['queued', 'running'].includes(result.state);
       this.syncBusy.set(running);
       if (running) {
-        this.progress.set(result.state === 'queued' ? 'Sync queued' : 'Syncing · ' + (result.processed ?? 0));
+        const summary = [(result.processed ?? 0) + ' processed', (result.discovered ?? 0) + ' discovered'];
+        if (result.skipped) summary.push(result.skipped + ' unchanged');
+        if (result.failed) summary.push(result.failed + ' failed');
+        this.progress.set(
+          result.state === 'queued'
+            ? result.mode === 'full'
+              ? 'Full sync queued'
+              : 'Sync queued'
+            : (result.retry_at ? 'Retry pending · ' : '') + summary.join(' · '),
+        );
         clearTimeout(this.pollTimer);
         this.pollTimer = setTimeout(() => void this.check(), 6000);
         return;
       }
-      if (result.state === 'success' && wasRunning) {
-        this.progress.set('Synced');
+      if (result.state === 'partial')
+        this.progress.set('Partial sync · ' + result.processed + ' processed · ' + result.failed + ' failed');
+      else if (result.state === 'success' && wasRunning)
+        this.progress.set('Synced · ' + (result.messages_stored ?? 0) + ' new messages');
+      if (wasRunning && (result.state === 'success' || (result.processed ?? 0) > 0)) {
         void this.load();
         if (this.active()) {
           const active = this.active();
           await this.select(active);
           if (this.active() === active) this.revision.update((n) => n + 1);
         }
-      } else if (result.state === 'rate_limited') {
+      }
+      if (result.state === 'rate_limited') {
         if (wasRunning) this.coolingDown();
         this.progress.set('Sync limited. Try again later.');
-      } else if (['permission_denied', 'token_rejected'].includes(result.state))
+      } else if (['permission_denied', 'token_rejected', 'account_mismatch'].includes(result.state))
         this.progress.set('Check Instagram access in Settings.');
       else if (
         result.state === 'failed' ||
@@ -146,6 +161,17 @@ export class InboxState {
         this.progress.set('Sync unavailable. Try again.');
     } catch (e) {
       if (this.destroy.destroyed || check !== this.syncVersion) return;
+      if (
+        !start &&
+        wasRunning &&
+        e instanceof HttpErrorResponse &&
+        (e.status === 0 || e.status >= 500 || e.status === 429) &&
+        ++this.pollFailures <= 3
+      ) {
+        this.progress.set('Rechecking sync status…');
+        this.pollTimer = setTimeout(() => void this.check(), e.status === 429 ? 60000 : 6000 * this.pollFailures);
+        return;
+      }
       this.syncBusy.set(false);
       this.progress.set(failure(e));
       if (e instanceof HttpErrorResponse && e.status === 429) this.coolingDown();

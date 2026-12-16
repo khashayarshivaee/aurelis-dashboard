@@ -25,3 +25,7 @@
   <p>No shared media yet.</p>
   }
 </section>
+
+<button class="more" (click)="state.check(true,row().id)" [disabled]="state.syncBusy()||state.cooling()">
+  Sync conversation
+</button>

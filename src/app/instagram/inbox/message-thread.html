@@ -36,7 +36,11 @@
         @for(asset of m.attachments;track asset.id){<app-inbox-attachment [thread]="row().id" [asset]="asset" />}
         @if(m.body){
         <p dir="auto">{{m.body}}</p>
-        }@else if(!m.attachments.length){<em>Message unavailable</em>}
+        }@else if(!m.attachments.length){<em
+          >{{m.content_kind==='share'?'Shared
+          media':m.content_kind==='story'?'Story':m.content_kind==='unsupported'?'Unsupported message':'Message
+          unavailable'}}</em
+        >}
       </div>
       <time [attr.datetime]="m.sent_at" title="Dubai time">{{m.sent_at|date:'HH:mm':'+0400'}}</time>
     </div>

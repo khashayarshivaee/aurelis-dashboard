@@ -279,4 +279,60 @@ describe('Instagram Inbox', () => {
     expect(root.querySelector('.list')).toBe(list);
     expect(root.querySelector('app-message-thread')).toBeNull();
   });
+  it('recovers progress on load, keeps filters and stops polling after partial imports', async () => {
+    vi.useFakeTimers();
+    req('conversations?page=1').flush(packet([]));
+    req('sync-status').flush({ data: { state: 'running', processed: 12, discovered: 50, skipped: 2 } });
+    await settle();
+    expect(root.textContent).toContain('12 processed · 50 discovered · 2 unchanged');
+    expect(root.querySelector<HTMLButtonElement>('[aria-label="Sync inbox"]')!.disabled).toBe(true);
+    page.state.unread.set(true);
+    page.state.search('studio');
+    vi.advanceTimersByTime(300);
+    req('conversations?page=1&search=studio').flush(packet([]));
+    await settle();
+    vi.advanceTimersByTime(5700);
+    req('sync-status').flush({ data: { state: 'partial', processed: 49, discovered: 50, failed: 1 } });
+    await settle();
+    req('conversations?page=1&search=studio').flush(packet([row]));
+    await settle();
+    expect(page.state.unread()).toBe(true);
+    expect(page.state.visible()).toHaveLength(1);
+    expect(root.textContent).toContain('1 failed');
+    vi.advanceTimersByTime(12000);
+    http.expectNone(inboxRoot + 'sync-status');
+  });
+  it('keeps Sync disabled through a transient status failure and resumes polling', async () => {
+    vi.useFakeTimers();
+    req('conversations?page=1').flush(packet([]));
+    req('sync-status').flush({ data: { state: 'running', processed: 1, discovered: 10 } });
+    await settle();
+    vi.advanceTimersByTime(6000);
+    req('sync-status').flush({}, { status: 503, statusText: 'Unavailable' });
+    await settle();
+    expect(page.state.syncBusy()).toBe(true);
+    vi.advanceTimersByTime(6000);
+    req('sync-status').flush({ data: { state: 'permission_denied' } });
+    await settle();
+    expect(page.state.syncBusy()).toBe(false);
+    expect(page.state.progress()).toContain('Settings');
+  });
+  it('scopes a customer details sync to the selected local conversation', async () => {
+    await start();
+    await open(2, true);
+    req('conversations/2/messages?page=1').flush(packet([]));
+    req('conversations/2/contact').flush({ data: second.contact });
+    req('conversations/2/media?page=1').flush(packet([]));
+    await settle();
+    const button = Array.from(root.querySelectorAll('app-customer-details button')).find(
+      (b) => b.textContent?.trim() === 'Sync conversation',
+    ) as HTMLButtonElement;
+    button.click();
+    const request = req('sync');
+    expect(request.request.body).toEqual({ conversation_id: 2 });
+    request.flush({ data: { state: 'queued', mode: 'individual' } });
+    await settle();
+    expect(button.disabled).toBe(true);
+    expect(page.state.active()).toBe(2);
+  });
 });

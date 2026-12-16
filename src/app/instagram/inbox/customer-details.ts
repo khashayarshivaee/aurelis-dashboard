@@ -35,10 +35,10 @@ export class CustomerDetailsComponent {
   private destroy = inject(DestroyRef);
   private version = 0;
   private page = 0;
+  readonly state = inject(InboxState);
   constructor() {
-    const state = inject(InboxState);
     effect(() => {
-      state.revision();
+      this.state.revision();
       untracked(() => void this.load(1));
     });
   }

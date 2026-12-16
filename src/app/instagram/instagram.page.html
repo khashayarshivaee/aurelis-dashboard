@@ -94,7 +94,9 @@
     </fieldset>
   </form>
 </section>
-} @else { @if(confirmed()){
+@if(details.status==='connected'&&details.provider==='facebook'){
+<app-inbox-connection class="panel" />
+} } @else { @if(confirmed()){
 <p role="status">Instagram account verified and saved.</p>
 }
 <section class="panel">

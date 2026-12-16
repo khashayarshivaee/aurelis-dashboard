@@ -175,16 +175,25 @@ test('Inbox forwards only scoped reads, dashboard read state and sync', () => {
     'conversations/2/messages?page=1',
     'conversations/2/avatar',
     'conversations/2/attachments/5',
+    'connection',
     'sync-status',
   ])
     assert.equal(send('GET', path), undefined);
-  for (const path of ['sync', 'conversations/2/read']) {
+  for (const path of [
+    'sync',
+    'connection/connect',
+    'connection/verify',
+    'connection/disconnect',
+    'conversations/2/read',
+  ]) {
     assert.equal(send('POST', path), undefined);
     assert.equal(send('POST', path, { ...headers, 'x-xsrf-token': '' }), false);
   }
   for (const path of ['conversations/2/messages', 'conversations/1/seen', 'conversations/1/send'])
     assert.equal(send('POST', path), false);
   for (const path of [
+    'connection/connect',
+    'connection?access_token=x',
     'conversations/2/avatar?url=x',
     'conversations?page=1&page=2',
     'conversations/../3',

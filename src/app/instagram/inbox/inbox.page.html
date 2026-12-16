@@ -1,0 +1,35 @@
+<div class="top">
+  <h1>Inbox</h1>
+  @if(state.total();as count){<span>{{count}} unread</span>}
+  <small role="status">{{state.progress()}}</small>
+  <button (click)="state.check(true)" [disabled]="state.syncBusy()||state.cooling()" aria-label="Sync inbox">
+    <ion-icon [icon]="icons.syncOutline" /> Sync
+  </button>
+</div>
+<section
+  aria-label="Instagram inbox"
+  [class.active]="!!state.active()"
+  [class.expanded]="profile()&&!!state.selected()"
+>
+  <app-conversation-list (choose)="open($event)" />
+  @if(state.selected();as selected){ @for(row of [selected];track row.id){
+  <app-message-thread
+    [row]="row"
+    [expanded]="profile()"
+    (detailsToggle)="open(row.id,!profile())"
+    (back)="open(null)"
+  />
+  @if(profile()){<app-customer-details [row]="row" (dismiss)="open(row.id,false)" />} } }@else{
+  <div class="empty">
+    <ion-icon [icon]="icons.chatbubblesOutline" />
+    @if(state.detailError()){
+    <p role="alert">{{state.detailError()}}</p>
+    <button (click)="state.select(state.active())">Retry</button>} @else if(state.active()){
+    <p role="status">Loading conversation…</p>
+    } @else{
+    <h2>Select a conversation</h2>
+    <p>Choose a message to view its history.</p>
+    } @if(state.active()){<button (click)="open(null)">Back to conversations</button>}
+  </div>
+  }
+</section>

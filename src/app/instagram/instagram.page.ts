@@ -2,6 +2,7 @@ import { DatePipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, DestroyRef, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import { IonIcon } from '@ionic/angular';
 import { logoInstagram, lockClosedOutline, shieldCheckmarkOutline } from 'ionicons/icons';
 
@@ -16,6 +17,7 @@ import { StudioComponent } from './studio/studio';
 @Component({
   selector: 'app-instagram',
   imports: [
+    RouterLink,
     StudioComponent,
     InstagramAssetPipe,
     AnalyticsComponent,

@@ -11,3 +11,6 @@ export const guestGuard: CanActivateFn = async () => {
   const router = inject(Router);
   return !(await inject(AuthService).restore()) || router.parseUrl('/home');
 };
+
+export const inboxGuard: CanActivateFn = () =>
+  inject(AuthService).user()?.role === 'administrator' || inject(Router).parseUrl('/home/instagram');

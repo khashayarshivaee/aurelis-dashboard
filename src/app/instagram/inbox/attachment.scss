@@ -1,0 +1,68 @@
+:host {
+  display: block;
+  min-width: 0;
+}
+.preview,
+.fallback {
+  display: grid;
+  place-items: center;
+  position: relative;
+  width: 100%;
+  height: var(--tile, auto);
+  aspect-ratio: var(--ratio, auto);
+  border-radius: 8px;
+  overflow: hidden;
+  background: var(--ivory, #faf8f3);
+}
+.fallback {
+  font-size: 0.68rem;
+  color: var(--muted);
+  gap: 5px;
+  align-content: center;
+  min-height: 54px;
+}
+.preview img,
+.preview video {
+  width: 100%;
+  height: var(--tile, auto);
+  max-height: var(--max-height, 300px);
+  object-fit: cover;
+}
+.preview ion-icon {
+  position: absolute;
+  color: white;
+  font-size: 34px;
+  background: #29282388;
+  border-radius: 50%;
+}
+dialog {
+  background: transparent;
+  border: 0;
+  padding: 52px 0;
+  color: white;
+  width: min(94vw, 1280px);
+  max-width: 96vw;
+  max-height: 100dvh;
+}
+dialog::backdrop {
+  background: #161510e8;
+}
+dialog img,
+dialog video {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-width: 94vw;
+  max-height: calc(100dvh - 120px);
+  object-fit: contain;
+}
+.close {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 46px;
+  height: 46px;
+}
+.close ion-icon {
+  font-size: 30px;
+}

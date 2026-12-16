@@ -163,3 +163,32 @@ test('studio permits only typed reads and protected publication commands', () =>
     assert.equal(send('GET', path), false);
   }
 });
+
+test('Inbox forwards only scoped reads, dashboard read state and sync', () => {
+  const send = (method, path, h = headers) =>
+    proxy.bypass({ method, headers: h, url: '/api/v1/instagram/inbox/' + path });
+  for (const path of [
+    'conversations?page=1&search=Test',
+    'conversations/2',
+    'conversations/2/contact',
+    'conversations/2/media?page=2',
+    'conversations/2/messages?page=1',
+    'conversations/2/avatar',
+    'conversations/2/attachments/5',
+    'sync-status',
+  ])
+    assert.equal(send('GET', path), undefined);
+  for (const path of ['sync', 'conversations/2/read']) {
+    assert.equal(send('POST', path), undefined);
+    assert.equal(send('POST', path, { ...headers, 'x-xsrf-token': '' }), false);
+  }
+  for (const path of ['conversations/2/messages', 'conversations/1/seen', 'conversations/1/send'])
+    assert.equal(send('POST', path), false);
+  for (const path of [
+    'conversations/2/avatar?url=x',
+    'conversations?page=1&page=2',
+    'conversations/../3',
+    'conversations/2/messages?access_token=x',
+  ])
+    assert.equal(send('GET', path), false);
+});

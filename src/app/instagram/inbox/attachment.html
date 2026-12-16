@@ -1,0 +1,58 @@
+@if(asset().kind==='file'||!asset().preview_available||failed()){
+<span class="fallback"
+  ><ion-icon [icon]="asset().kind==='file'?icons.documentOutline:icons.imageOutline" />{{asset().kind==='file'?'File
+  attachment':'Unavailable'}}</span
+>
+}@else{
+<button
+  type="button"
+  class="preview"
+  [attr.aria-label]="'Open '+asset().kind"
+  (click)="opened.set(true);viewer.showModal()"
+>
+  @if(asset().kind==='image'){
+  <img
+    crossorigin="use-credentials"
+    [src]="url()"
+    alt="Shared image"
+    (error)="failed.set(true)"
+    loading="lazy"
+    [style.aspectRatio]="asset().width&&asset().height?asset().width+' / '+asset().height:null"
+  />
+  }@else{
+  <video
+    crossorigin="use-credentials"
+    [src]="url()"
+    preload="metadata"
+    playsinline
+    muted
+    aria-hidden="true"
+    (error)="failed.set(true)"
+  ></video
+  ><ion-icon [icon]="icons.playCircleOutline" />
+  }
+</button>
+<dialog
+  #viewer
+  aria-label="Media preview"
+  (close)="opened.set(false)"
+  (pointerdown)="$event.target===viewer&&viewer.close()"
+>
+  <button class="close" aria-label="Close preview" (click)="viewer.close()">
+    <ion-icon [icon]="icons.closeOutline" />
+  </button>
+  @if(opened()){ @if(asset().kind==='image'){<img
+    crossorigin="use-credentials"
+    [src]="url()"
+    alt="Shared image, enlarged"
+    (error)="viewer.close();failed.set(true)"
+  />} @else{<video
+    crossorigin="use-credentials"
+    [src]="url()"
+    controls
+    playsinline
+    (error)="viewer.close();failed.set(true)"
+  ></video
+  >} }
+</dialog>
+}

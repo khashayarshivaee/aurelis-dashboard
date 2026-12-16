@@ -17,6 +17,27 @@ const endpoints = new Map([
   ['/api/v1/auth/login', 'POST'],
   ['/api/v1/auth/logout', 'POST'],
 ]);
+function inbox(method, url) {
+  const root = '/api/v1/instagram/inbox/';
+  if (!url.startsWith(root) || url.length > 1500 || url.includes('#')) return false;
+  const path = url.slice(root.length);
+  if (method === 'POST') return /^(sync|conversations\/[1-9]\d{0,15}\/read)$/.test(path);
+  if (method !== 'GET') return false;
+  if (/^(sync-status|conversations\/[1-9]\d{0,15}(?:\/(?:avatar|contact|attachments\/[1-9]\d{0,15}))?)$/.test(path))
+    return true;
+  const match = /^conversations(\/[1-9]\d{0,15}\/(?:messages|media))?(?:\?([^#]+))?$/.exec(path);
+  if (!match) return false;
+  if (!match[2]) return true;
+  const query = new URLSearchParams(match[2]);
+  return (
+    query.size > 0 &&
+    [...query].every(
+      ([key, v]) =>
+        query.getAll(key).length === 1 &&
+        ((key === 'page' && /^[1-9]\d{0,4}$/.test(v)) || (!match[1] && key === 'search' && /^.{1,100}$/u.test(v))),
+    )
+  );
+}
 function studio(method, url) {
   const root = '/api/v1/instagram/publishing/';
   if (!url.startsWith(root) || url.length > 160) return false;
@@ -106,6 +127,7 @@ module.exports = {
         host !== 'localhost:8100' ||
         (endpoints.get(req.url) !== req.method &&
           !studio(req.method, req.url) &&
+          !inbox(req.method, req.url) &&
           !(['GET', 'HEAD'].includes(req.method) && assetRead(req.url)) &&
           !(req.method === 'GET' && (mediaRead(req.url) || analyticsRead(req.url)))) ||
         !referer?.startsWith(local + '/') ||

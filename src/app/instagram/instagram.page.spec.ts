@@ -2,6 +2,7 @@ import { provideHttpClient, withInterceptors, withNoXsrfProtection } from '@angu
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { signal } from '@angular/core';
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 
 import { AuthService, type Account } from '../auth/auth.service';
 import { apiOrigin, sessionInterceptor } from '../auth/session.interceptor';
@@ -29,6 +30,7 @@ describe('Instagram Manager', () => {
       providers: [
         provideHttpClient(withNoXsrfProtection(), withInterceptors([sessionInterceptor])),
         provideHttpClientTesting(),
+        provideRouter([]),
         { provide: AuthService, useValue: { user: () => ({ role: user() }) } },
       ],
     });
@@ -61,6 +63,7 @@ describe('Instagram Manager', () => {
   it('shows disconnected state and disabled future destinations', async () => {
     await load();
     expect(root.textContent).toContain('Not connected');
+    expect(root.textContent).toContain('Inbox');
     expect(root.querySelectorAll('nav button:disabled')).toHaveLength(2);
     page.select(true);
     page.provider(false);
@@ -78,6 +81,7 @@ describe('Instagram Manager', () => {
     expect(root.textContent).toContain('Token expired');
     expect(root.textContent).toContain('@atelier');
     expect(root.textContent).not.toContain('Settings');
+    expect(root.textContent).not.toContain('Inbox');
     expect(root.querySelector('form')).toBeNull();
   });
   it.each([201, 422])('sends a CSRF-protected POST and clears secrets on %i', async (code) => {
@@ -148,6 +152,7 @@ describe('Instagram Manager', () => {
     void page.load();
     await load();
     expect(root.textContent).toContain('Not connected');
+    expect(root.textContent).toContain('Inbox');
   });
 
   async function post(url: string) {

@@ -1,0 +1,103 @@
+import { HttpClient, HttpErrorResponse } from '@angular/common/http';
+import { inject, Injectable } from '@angular/core';
+import { firstValueFrom } from 'rxjs';
+
+import { errorMessage } from '../../auth/auth.service';
+import { apiOrigin } from '../../auth/session.interceptor';
+
+export interface Contact {
+  id: number;
+  name: string | null;
+  username: string | null;
+  avatar_available: boolean;
+  synced_at: string;
+}
+export interface Attachment {
+  id: number;
+  message_id: number;
+  kind: 'image' | 'video' | 'file';
+  width: number | null;
+  height: number | null;
+  preview_available: boolean;
+}
+export interface Message {
+  id: number;
+  direction: 'incoming' | 'outgoing';
+  sent_at: string;
+  body: string | null;
+  attachments: Attachment[];
+}
+export interface Conversation {
+  id: number;
+  contact: Contact;
+  activity_at: string;
+  synced_at: string;
+  unread_count: number;
+  last_message: (Pick<Message, 'id' | 'direction' | 'sent_at'> & { preview: string }) | null;
+}
+export interface Page<T> {
+  data: T[];
+  meta: { page: number; per_page: number; has_more: boolean };
+}
+export interface SyncStatus {
+  state:
+    | 'idle'
+    | 'queued'
+    | 'running'
+    | 'success'
+    | 'failed'
+    | 'rate_limited'
+    | 'permission_denied'
+    | 'token_rejected'
+    | 'provider_rejected';
+  processed?: number;
+  finished_at?: string;
+}
+export const inboxRoot = apiOrigin + '/api/v1/instagram/inbox/';
+export const threadUrl = (id: number): string => inboxRoot + 'conversations/' + id;
+export function failure(e: unknown): string {
+  if (e instanceof HttpErrorResponse) {
+    if (e.status === 409) return 'Check the Instagram connection in Settings.';
+    if (e.status === 404) return 'This conversation is unavailable.';
+    if (e.status === 422) return 'Check your request and try again.';
+  }
+  return errorMessage(e);
+}
+export const customerName = (c: Contact): string => c.name || c.username || 'Instagram user';
+export function mergeRows<T extends { id: number }>(previous: T[], next: T[]): T[] {
+  return Array.from(new Map([...previous, ...next].map((row) => [row.id, row])).values());
+}
+@Injectable({ providedIn: 'root' })
+export class InboxService {
+  private http = inject(HttpClient);
+  private async one<T>(url: string, body?: object) {
+    const response = body ? this.http.post<{ data: T }>(url, body) : this.http.get<{ data: T }>(url);
+    return (await firstValueFrom(response)).data;
+  }
+  list(page: number, search: string): Promise<Page<Conversation>> {
+    return firstValueFrom(
+      this.http.get<Page<Conversation>>(inboxRoot + 'conversations', { params: search ? { page, search } : { page } }),
+    );
+  }
+  detail(id: number): Promise<Conversation> {
+    return this.one<Conversation>(threadUrl(id));
+  }
+  contact(id: number): Promise<Contact> {
+    return this.one<Contact>(threadUrl(id) + '/contact');
+  }
+  messages(id: number, page: number): Promise<Page<Message>> {
+    return firstValueFrom(this.http.get<Page<Message>>(threadUrl(id) + '/messages', { params: { page } }));
+  }
+  media(id: number, page: number): Promise<Page<Attachment>> {
+    return firstValueFrom(this.http.get<Page<Attachment>>(threadUrl(id) + '/media', { params: { page } }));
+  }
+  read(id: number, through_id: number): Promise<{ through_id: number }> {
+    return this.one<{ through_id: number }>(threadUrl(id) + '/read', { through_id });
+  }
+  status(): Promise<SyncStatus> {
+    return this.one<SyncStatus>(inboxRoot + 'sync-status');
+  }
+  sync(): Promise<SyncStatus> {
+    return this.one<SyncStatus>(inboxRoot + 'sync', { mode: 'incremental' });
+  }
+}

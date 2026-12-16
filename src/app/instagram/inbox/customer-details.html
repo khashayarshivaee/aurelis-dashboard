@@ -1,0 +1,27 @@
+<button class="icon-button" aria-label="Close customer details" (click)="dismiss.emit()">
+  <ion-icon [icon]="closeIcon" />
+</button>
+@let c=customer()??row().contact;
+<header>
+  <app-inbox-avatar [contact]="c" [thread]="row().id" />
+  <h2 dir="auto">{{name(c)}}</h2>
+  @if(c.username){<span>{{'@'+c.username}}</span>} @if(profileError()){
+  <p>Profile unavailable</p>
+  }
+</header>
+<section aria-label="Shared media">
+  <h3>Shared media</h3>
+  <div class="tiles">
+    @for(asset of assets();track asset.id){<app-inbox-attachment [thread]="row().id" [asset]="asset" />}
+  </div>
+  @if(busy()){
+  <p role="status">Loading media…</p>
+  } @else if(error()){<button class="more" (click)="load()">Media unavailable · Retry</button>} @else if(more()){<button
+    class="more"
+    (click)="load()"
+  >
+    More media</button
+  >} @else if(!assets().length){
+  <p>No shared media yet.</p>
+  }
+</section>

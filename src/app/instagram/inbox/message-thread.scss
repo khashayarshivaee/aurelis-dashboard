@@ -1,0 +1,162 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  position: relative;
+}
+header,
+article,
+.date {
+  display: flex;
+  align-items: center;
+}
+header {
+  margin: 0 6px;
+  padding: 13px 10px;
+  gap: 12px;
+  border-bottom: 1px solid var(--rule);
+  --avatar: 60px;
+}
+header div {
+  min-width: 0;
+}
+header span,
+h2 {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+h2 {
+  font-size: 1.55rem;
+  font-weight: 600;
+  line-height: 1.1;
+  margin: 0 0 3px;
+}
+header span {
+  font-size: 0.94rem;
+  color: var(--muted);
+}
+.info {
+  margin-left: auto;
+  color: var(--gold);
+}
+.info ion-icon {
+  font-size: 27px;
+}
+header .back {
+  display: none;
+}
+.history {
+  flex: 1;
+  overflow: auto;
+  overscroll-behavior: contain;
+  overflow-anchor: none;
+  padding: 0 17px;
+  outline-offset: -3px;
+}
+.date {
+  justify-content: center;
+  margin: 26px auto;
+  gap: 14px;
+  font-size: 0.88rem;
+  color: var(--muted);
+}
+.date:before,
+.date:after {
+  content: '';
+  height: 1px;
+  background: var(--rule);
+  width: 28%;
+}
+article {
+  gap: 9px;
+  align-items: flex-start;
+  margin: 0 0 19px;
+  --avatar: 39px;
+}
+article app-inbox-avatar {
+  margin-top: 4px;
+}
+.group {
+  max-width: min(81%, 21rem);
+  min-width: 0;
+}
+.bubble {
+  background: #f1eee9;
+  border-radius: 13px 13px 13px 4px;
+  padding: 10px 14px;
+  overflow-wrap: anywhere;
+  font-size: 1rem;
+  line-height: 1.52;
+}
+p {
+  white-space: pre-wrap;
+  margin: 0;
+}
+time {
+  display: block;
+  font-size: 0.79rem;
+  color: var(--muted);
+  margin: 5px 4px 0;
+}
+.out {
+  justify-content: flex-end;
+}
+.out .bubble {
+  background: var(--champagne);
+  border-radius: 13px 13px 4px;
+}
+.out time {
+  text-align: right;
+}
+.rich {
+  width: 80%;
+  max-width: 26rem;
+}
+.rich .bubble {
+  padding: 10px;
+}
+.rich p {
+  margin: 8px 3px 0;
+}
+app-inbox-attachment + app-inbox-attachment {
+  margin-top: 8px;
+}
+.more,
+.notice {
+  display: block;
+  width: 100%;
+  padding: 14px;
+  font-size: 0.88rem;
+  color: var(--gold);
+  text-align: center;
+}
+.jump {
+  position: absolute;
+  bottom: 85px;
+  align-self: center;
+  border-radius: 25px;
+  background: var(--gold);
+  color: white;
+  padding: 11px 20px;
+}
+@media (max-width: 680px) {
+  header .back {
+    display: grid;
+    margin-left: -12px;
+  }
+  header {
+    --avatar: 42px;
+    padding: 8px;
+    gap: 6px;
+  }
+  .history {
+    padding: 0 10px;
+  }
+  article {
+    --avatar: 28px;
+    gap: 6px;
+  }
+}

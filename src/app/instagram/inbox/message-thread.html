@@ -1,0 +1,52 @@
+@let c=row().contact;
+<header>
+  <button class="icon-button back" aria-label="Back to conversations" (click)="back.emit()">
+    <ion-icon [icon]="icons.chevronBackOutline" />
+  </button>
+  <app-inbox-avatar [contact]="c" [thread]="row().id" />
+  <div>
+    <h2 dir="auto">{{name(c)}}</h2>
+    @if(c.username){<span>{{'@'+c.username}}</span>}
+  </div>
+  <button
+    class="icon-button info"
+    aria-label="Customer details"
+    [attr.aria-expanded]="expanded()"
+    (click)="detailsToggle.emit()"
+  >
+    <ion-icon [icon]="icons.informationCircleOutline" />
+  </button>
+</header>
+<div class="history" #history (scroll)="scrolled()" role="region" aria-label="Message history" tabindex="0">
+  @if(error()){<button class="more" (click)="retry()">{{error()}} Retry</button>} @else if(more()||busy()){<button
+    class="more"
+    [disabled]="busy()"
+    (click)="load(true)"
+  >
+    {{busy()?'Loading messages…':'Older messages'}}</button
+  >} @else if(!items().length){
+  <p class="notice">No messages available.</p>
+  } @for(entry of grouped();track entry.m.id){ @let m=entry.m; @if(entry.format){
+  <div class="date">{{m.sent_at|date:entry.format:'+0400'}}</div>
+  }
+  <article [class.out]="m.direction==='outgoing'" [attr.aria-label]="m.direction">
+    @if(m.direction==='incoming'){<app-inbox-avatar [thread]="row().id" [contact]="c" />}
+    <div class="group" [class.rich]="m.attachments.length">
+      <div class="bubble">
+        @for(asset of m.attachments;track asset.id){<app-inbox-attachment [thread]="row().id" [asset]="asset" />}
+        @if(m.body){
+        <p dir="auto">{{m.body}}</p>
+        }@else if(!m.attachments.length){<em>Message unavailable</em>}
+      </div>
+      <time [attr.datetime]="m.sent_at" title="Dubai time">{{m.sent_at|date:'HH:mm':'+0400'}}</time>
+    </div>
+  </article>
+  }
+</div>
+@if(waiting()){<button class="jump" (click)="latest()">New messages ↓</button>} @if(readError()){<button
+  class="more"
+  (click)="read()"
+>
+  Couldn’t update read state · Retry</button
+>}
+<app-read-only-composer />

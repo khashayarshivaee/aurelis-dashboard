@@ -19,7 +19,9 @@
   >
     Publishing Studio
   </button>
-  @for(label of unavailable;track label){
+  @if(admin()){
+  <button routerLink="/home/instagram/inbox" [disabled]="busy()">Inbox</button>
+  } @for(label of unavailable;track label){
   <button disabled [attr.aria-label]="label+' — unavailable'" title="Coming soon">
     {{label}} <ion-icon [icon]="icons.lockClosedOutline" />
   </button>

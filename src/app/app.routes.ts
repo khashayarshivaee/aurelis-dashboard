@@ -1,6 +1,6 @@
 import type { Routes } from '@angular/router';
 
-import { authGuard, guestGuard } from './auth/auth.guards';
+import { authGuard, guestGuard, inboxGuard } from './auth/auth.guards';
 
 export const routes: Routes = [
   {
@@ -14,6 +14,13 @@ export const routes: Routes = [
     loadComponent: () => import('./layout/shell.component').then((m) => m.ShellComponent),
     canActivateChild: [authGuard],
     children: [
+      {
+        path: 'instagram/inbox',
+        title: 'Instagram Inbox · AURELIS',
+        data: { heading: 'Instagram' },
+        canActivate: [inboxGuard],
+        loadComponent: () => import('./instagram/inbox/inbox.page').then((m) => m.InboxPage),
+      },
       {
         path: 'instagram',
         title: 'Instagram Manager · AURELIS',

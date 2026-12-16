@@ -1,0 +1,157 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+  border-right: 1px solid var(--rule);
+}
+.filters {
+  padding: 20px 12px 12px;
+}
+label,
+.row,
+.tabs,
+.skeleton {
+  display: flex;
+  align-items: center;
+}
+label {
+  border: 1px solid #c9c3b9;
+  border-radius: 8px;
+  gap: 10px;
+  padding: 0 12px;
+  height: 44px;
+}
+label:focus-within {
+  outline: 2px solid var(--gold);
+}
+input {
+  outline: none;
+  border: none;
+  background: none;
+  flex: 1;
+  min-width: 0;
+  font-size: 1rem;
+  color: inherit;
+}
+
+.tabs {
+  border-bottom: 1px solid var(--rule);
+  margin-top: 7px;
+  justify-content: space-around;
+}
+.tabs button {
+  width: 30%;
+  height: 44px;
+  font-size: 1rem;
+  color: var(--muted);
+  border-bottom: 2px solid transparent;
+}
+.tabs [aria-pressed='true'] {
+  color: var(--gold);
+  font-weight: 700;
+  border-color: currentColor;
+}
+.list {
+  overflow: auto;
+  overscroll-behavior: contain;
+  flex: 1;
+}
+.row,
+.skeleton {
+  width: 100%;
+  min-height: 91px;
+  --avatar: 60px;
+  padding: 14px 12px;
+  gap: 11px;
+  border-bottom: 1px solid var(--rule);
+}
+.row:hover {
+  background: var(--ion-background-color);
+}
+.row[aria-current] {
+  --avatar-surface: var(--paper);
+  background: var(--champagne);
+  border-radius: 10px;
+}
+.row:focus-visible {
+  outline-offset: -3px;
+}
+.copy,
+.aside {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+.copy {
+  font-size: 1rem;
+  flex: 1;
+}
+.copy strong,
+.copy span {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-align: left;
+}
+.copy span {
+  color: var(--muted);
+  font-size: 0.86rem;
+}
+.aside {
+  align-items: flex-end;
+  height: 44px;
+  font-size: 0.8rem;
+  gap: 8px;
+  white-space: nowrap;
+}
+.unread {
+  background: var(--gold);
+  border-radius: 20px;
+  color: white;
+  font-size: 10px;
+  min-width: 17px;
+  padding: 2px 4px;
+  text-align: center;
+}
+.unread:empty {
+  min-width: 9px;
+  height: 9px;
+  padding: 0;
+}
+.skeleton i,
+.skeleton span {
+  background: var(--champagne);
+  border-radius: 50%;
+  height: 48px;
+  width: 48px;
+}
+.skeleton span {
+  border-radius: 3px;
+  height: 10px;
+  width: 52%;
+  box-shadow: 0 17px var(--rule);
+}
+.more,
+p {
+  text-align: center;
+  width: 100%;
+  padding: 16px;
+  color: var(--gold);
+  font-size: 0.85rem;
+}
+@media (max-width: 1150px) {
+  .row {
+    --avatar: 44px;
+    gap: 8px;
+  }
+}
+@media (max-width: 680px) {
+  :host {
+    border: 0;
+  }
+  .row {
+    --avatar: 54px;
+  }
+}

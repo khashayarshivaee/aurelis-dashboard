@@ -1,0 +1,46 @@
+<div class="filters">
+  <label
+    ><ion-icon [icon]="searchIcon" /><input
+      type="search"
+      aria-label="Search conversations"
+      placeholder="Search conversations"
+      maxlength="100"
+      #search
+      (input)="state.search(search.value)"
+  /></label>
+  <div class="tabs">
+    @for(filter of [false,true];track filter){
+    <button [attr.aria-pressed]="state.unread()===filter" (click)="state.unread.set(filter);list.scrollTop=0">
+      {{filter?'Unread':'All'}}
+    </button>
+    }
+  </div>
+</div>
+<div #list class="list" aria-label="Conversations" role="region" [attr.aria-busy]="state.loading()">
+  @for(row of state.visible();track row.id){
+  <button class="row" [attr.aria-current]="state.active()===row.id?'true':null" (click)="choose.emit(row.id)">
+    <app-inbox-avatar [contact]="row.contact" [thread]="row.id" />
+    <span class="copy"
+      ><strong dir="auto">{{name(row.contact)}}</strong>
+      <span dir="auto">{{row.last_message?.preview || (row.last_message?'Attachment':'No messages')}}</span></span
+    >
+    <span class="aside"
+      ><time>{{row.activity_at|date:format(row.activity_at):'+0400'}}</time> @if(row.unread_count){<span
+        class="unread"
+        [attr.aria-label]="row.unread_count+' unread'"
+        >{{row.unread_count>1?row.unread_count:''}}</span
+      >}
+    </span>
+  </button>
+  } @if(state.loading()){ @for(i of [0,1,2,3];track i){
+  <div class="skeleton" aria-hidden="true"><i></i><span></span></div>
+  } }@else if(state.error()){
+  <p role="alert">{{state.error()}}</p>
+  <button class="more" (click)="state.load(state.rows().length>0)">Try again</button> }@else{
+  @if(!state.visible().length){
+  <p>
+    {{state.more()?'No unread conversations on these pages.':state.unread()?'No unread conversations.':search.value?'No
+    matching conversations.':'No conversations yet. Sync to check Instagram.'}}
+  </p>
+  } @if(state.more()){<button class="more" (click)="state.load(true)">Load more conversations</button>} }
+</div>

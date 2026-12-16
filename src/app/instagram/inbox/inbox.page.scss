@@ -1,0 +1,134 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  margin: calc(-1 * clamp(24px, 3vw, 48px)) calc(0px - var(--page-gutter)) -54px;
+  height: calc(100vh - var(--bar-height));
+  height: calc(100dvh - var(--bar-height));
+  padding: 0 clamp(8px, 1vw, 18px) max(13px, env(safe-area-inset-bottom));
+}
+.top {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  min-height: clamp(74px, 10.1vh, 98px);
+  padding: 0 12px;
+}
+h1 {
+  margin: 0;
+  font-size: clamp(2.8rem, 4vw, 4.2rem);
+}
+.top span {
+  font: 500 1.4rem var(--display);
+  color: var(--gold);
+  padding-top: 10px;
+  white-space: nowrap;
+}
+.top small {
+  margin-left: auto;
+  color: var(--muted);
+  font-size: 0.77rem;
+  text-align: right;
+}
+.top button,
+.empty button {
+  display: flex;
+  gap: 7px;
+  align-items: center;
+  min-height: 44px;
+  font-size: 0.85rem;
+  color: var(--gold);
+  font-weight: 600;
+  transition: opacity 160ms ease;
+}
+.top button:disabled {
+  opacity: 0.55;
+}
+section {
+  min-height: 0;
+  flex: 1;
+  display: grid;
+  grid-template-columns: clamp(280px, 30%, 390px) minmax(0, 1fr);
+  grid-template-rows: 100%;
+  border: 1px solid var(--rule);
+  border-radius: 10px;
+  background: var(--paper);
+  overflow: hidden;
+}
+section.expanded {
+  grid-template-columns: 29% 44% 27%;
+}
+.empty {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  color: var(--muted);
+  text-align: center;
+  padding: 20px;
+}
+.empty ion-icon {
+  font-size: 36px;
+  color: var(--gold);
+}
+h2 {
+  font-size: 2rem;
+  color: var(--ion-text-color);
+  margin: 18px 0 0;
+}
+p {
+  font-size: 0.86rem;
+}
+@media (max-width: 1339px) {
+  section,
+  section.expanded {
+    grid-template-columns: clamp(270px, 34%, 350px) minmax(0, 1fr);
+  }
+  .expanded app-message-thread {
+    visibility: hidden;
+  }
+  app-customer-details {
+    grid-column: 2;
+    grid-row: 1;
+    z-index: 1;
+    border: 0;
+  }
+  app-message-thread {
+    grid-column: 2;
+    grid-row: 1;
+  }
+}
+@media (max-width: 680px) {
+  :host {
+    padding: 0 0 env(safe-area-inset-bottom);
+  }
+  .top {
+    gap: 10px;
+    padding: 0 16px;
+    min-height: 65px;
+  }
+  h1 {
+    font-size: 2.5rem;
+  }
+  .top span {
+    font-size: 1.04rem;
+  }
+  .top small {
+    font-size: 0.68rem;
+  }
+  section,
+  section.expanded {
+    grid-template-columns: 100%;
+    border-radius: 0;
+    border-inline: none;
+  }
+  app-conversation-list,
+  app-message-thread,
+  app-customer-details,
+  .empty {
+    grid-column: 1;
+    grid-row: 1;
+  }
+  .active app-conversation-list,
+  section:not(.active) .empty {
+    visibility: hidden;
+  }
+}

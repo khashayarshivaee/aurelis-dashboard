@@ -1,0 +1,9 @@
+<h3>Feature access</h3>
+<dl>
+  @for(feature of features;track feature.key){
+  <div>
+    <dt>{{feature.label}}</dt>
+    <dd [class.available]="access()[feature.key]==='available'">{{labels[access()[feature.key]]??'Not verified'}}</dd>
+  </div>
+  }
+</dl>

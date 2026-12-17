@@ -51,6 +51,11 @@ export class AnalyticsComponent {
   readonly error = signal('');
   readonly loading = signal(true);
   readonly starting = signal(false);
+  readonly blocked = computed(
+    () =>
+      this.status()?.refresh_allowed === false ||
+      !['available', 'unverified'].includes(this.status()?.access ?? 'unverified'),
+  );
   readonly active = computed(() => this.starting() || ['queued', 'running'].includes(this.status()?.state ?? ''));
   readonly empty = computed(() => !Object.values(this.overview()?.current.values ?? {}).some((v) => v !== null));
   readonly stale = computed(() => {
@@ -164,7 +169,14 @@ export class AnalyticsComponent {
     }
   }
   async poll(start = false): Promise<void> {
-    if (start && (this.range.dirty || !this.admin() || this.active() || this.status()?.connection !== 'connected'))
+    if (
+      start &&
+      (this.blocked() ||
+        this.range.dirty ||
+        !this.admin() ||
+        this.active() ||
+        this.status()?.connection !== 'connected')
+    )
       return;
     clearTimeout(this.timer);
     const running = this.active();

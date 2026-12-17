@@ -17,13 +17,18 @@
     @if(info.last_synced_at){<select aria-label="Sync scope" [formControl]="mode">
       <option value="full">Refresh all</option>
       <option value="incremental">New posts only</option></select
-    >} <button class="primary" [disabled]="syncing()" (click)="sync()">{{syncing()?'Syncing…':'Sync Content'}}</button>
+    >}
+    <button class="primary" [disabled]="syncing()||info.refresh_allowed===false" (click)="sync()">
+      {{syncing()?'Syncing…':'Sync Content'}}
+    </button>
   </div>
   }
 </header>
 <div role="status">
   @if(info.connection==='expired'||info.connection==='revoked'){
   <p>Connection {{info.connection}}. An administrator must reconnect Instagram. Showing saved posts.</p>
+  } @else if(info.refresh_allowed===false){
+  <p>Verify media access in Instagram Settings to refresh saved posts.</p>
   } @else if(syncing()){
   <p>Synchronizing content · {{info.processed}} processed</p>
   } @else if(info.state==='success'){

@@ -33,7 +33,7 @@
 <p role="alert">{{error()}}</p>
 } @if(account();as details){ @if(studio()){
 <app-studio [admin]="admin()" [username]="details.username??''" />
-} @else if(analytics()){@if(details.status==="disconnected"){
+} @else if(analytics()){@if(details.status==="disconnected"&&!details.instagram_user_id){
 <p>Connect Instagram to view analytics.</p>
 }@else{<app-analytics (connectionChanged)="load()" [admin]="admin()" />}} @else if(content()){<app-content-gallery
   [admin]="admin()"
@@ -41,19 +41,72 @@
 />} @else if(settings()&&admin()){
 <section class="panel">
   <div class="eyebrow">Administrator access</div>
-  <h2>Account connection</h2>
-  <p>Connecting a verified account will replace the current connection.</p>
+  <h2>Instagram Account Connection</h2>
+  @if(details.instagram_user_id){
+  <header>
+    @let image=details.profile_picture_url|instagramAsset; @if(image&&failedAvatar()!==image){<img
+      width="58"
+      height="58"
+      [src]="image"
+      crossorigin="use-credentials"
+      referrerpolicy="origin"
+      alt=""
+      (error)="failedAvatar.set(image)"
+    />}
+    <div><strong>{{'@'+details.username}}</strong><br /><small>{{details.instagram_user_id}}</small></div>
+    <span class="badge">{{details.status}}</span>
+  </header>
+  <dl>
+    <dt>Connection method</dt>
+    <dd>
+      {{details.method==='unified'?'Unified Login':details.provider==='instagram'?'Instagram Login':'Facebook Login'}}
+    </dd>
+    <dt>Last verification</dt>
+    <dd>{{(details.verified_at|date:'medium')||'Not recorded'}}</dd>
+    @if(details.token_expires_at){
+    <dt>Token expiration</dt>
+    <dd>{{details.token_expires_at|date:'medium'}}</dd>
+    }
+  </dl>
+  } @if(notice()){
+  <p role="status">{{notice()}}</p>
+  } @if(preview();as candidate){
+  <p>
+    Review access for {{'@'+candidate.username}}. Confirm to use the existing Inbox token across Instagram Manager,
+    including scheduled publishing. Saved history will remain.
+  </p>
+  <app-feature-access [access]="candidate.capabilities" />
+  <button class="primary" [disabled]="busy()" (click)="manage('promotion')">Confirm switch</button>
+  <button class="restart" [disabled]="busy()" (click)="edit(false)">Cancel</button>
+  }@else{ @if(!editing()){ @if(details.can_promote){
+  <button class="primary" [disabled]="busy()" (click)="manage('preview')">Use existing Unified Login connection</button>
+  }
+  <div>
+    <button class="refresh" [disabled]="busy()" (click)="edit(true)">
+      {{details.status==='disconnected'?'Connect Account':'Replace Token'}}
+    </button>
+    @if(details.status!=='disconnected'){
+    <button class="refresh" [disabled]="busy()" (click)="manage('verify')">Verify Connection</button>
+    <button class="refresh" [disabled]="busy()" (click)="manage('disconnect')">Disconnect</button>
+    }
+  </div>
+  @if(busy()){
+  <p role="status">Checking Instagram access…</p>
+  } }@else{
   <form [formGroup]="form" (ngSubmit)="submit()" novalidate autocomplete="off">
     <fieldset [disabled]="busy()">
       <label for="method">Login method</label>
       <select
         id="method"
         #method
-        [value]="facebook()?'facebook':'instagram'"
-        (change)="provider(method.value==='facebook')"
+        [value]="unified()?'unified':facebook()?'facebook':'instagram'"
+        (change)="provider(method.value==='facebook',method.value==='unified')"
       >
+        <option value="unified">Unified Login</option>
+        @if(details.method!=='unified'){
         <option value="facebook">Facebook Login</option>
         <option value="instagram">Instagram Login</option>
+        }
       </select>
       @if (pages().length) {
       <label for="linked">Instagram account · Facebook Page</label>
@@ -68,11 +121,21 @@
       <button type="button" class="restart" (click)="provider(true)">Use another token</button>
       } @else { @if(!facebook()){
       <label for="ig-id">Instagram User ID</label>
-      <input id="ig-id" formControlName="instagram_user_id" inputmode="numeric" required maxlength="32" />
+      <input
+        id="ig-id"
+        [readOnly]="unified()&&!!details.instagram_user_id"
+        formControlName="instagram_user_id"
+        inputmode="numeric"
+        required
+        maxlength="32"
+      />
       @if(form.controls.instagram_user_id.touched&&form.controls.instagram_user_id.invalid){<small role="alert"
         >Enter a numeric Instagram user ID.</small
       >} }
-      <label for="ig-token">{{facebook()?'Facebook User Access Token':'Instagram Access Token'}}</label>
+      <label for="ig-token"
+        >{{unified()?'System User Access Token':facebook()?'Facebook User Access Token':'Instagram Access
+        Token'}}</label
+      >
       <input
         id="ig-token"
         type="password"
@@ -89,14 +152,15 @@
         <ion-icon [icon]="icons.shieldCheckmarkOutline" />Tokens are encrypted on the server and cannot be viewed here.
       </p>
       <button type="submit" class="primary" [disabled]="pages().length>0&&!selected()">
-        {{busy()?'Verifying…':facebook()&&!pages().length?'Discover accounts':'Verify and connect'}}
+        {{busy()?'Verifying…':facebook()&&!pages().length?'Discover
+        accounts':unified()?(details.status==='disconnected'?'Connect Account':'Replace Token'):'Verify and connect'}}
       </button>
+      @if(details.instagram_user_id){<button class="restart" type="button" (click)="edit(false)">Cancel</button>}
     </fieldset>
   </form>
+  } @if(details.capabilities;as features){<app-feature-access [access]="features" />} }
 </section>
-@if(details.status==='connected'&&details.provider==='facebook'){
-<app-inbox-connection class="panel" />
-} } @else { @if(confirmed()){
+} @else { @if(confirmed()){
 <p role="status">Instagram account verified and saved.</p>
 }
 <section class="panel">

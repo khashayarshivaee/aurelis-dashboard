@@ -16,7 +16,10 @@ for (const width of [390, 820, 1440]) {
           data: {
             status: 'connected',
             username: 'studio',
-            provider: path.endsWith('/connection') ? 'facebook_page' : 'facebook',
+            provider: 'facebook',
+            method: 'unified',
+            instagram_user_id: '11',
+            capabilities: { analytics: 'missing_permission' },
             epoch: 0,
           },
         },
@@ -30,11 +33,11 @@ for (const width of [390, 820, 1440]) {
     ).resolves.toBeTruthy();
     await page.getByRole('link', { name: 'Back to Instagram' }).click();
     await page.locator('app-instagram nav').getByRole('button', { name: 'Settings' }).click();
-    const settings = page.locator('app-inbox-connection');
-    await settings.getByRole('button', { name: 'Connect Token' }).click();
-    await expect(settings.locator('input')).toHaveAttribute('type', 'password');
+    const settings = page.locator('app-instagram .panel');
+    await settings.getByRole('button', { name: 'Replace Token' }).click();
+    await expect(settings.locator('input[type=password]')).toHaveAttribute('type', 'password');
     expect(await settings.evaluate((el) => el.scrollWidth <= el.clientWidth + 1)).toBeTruthy();
     await settings.getByRole('button', { name: 'Cancel' }).click();
-    await expect(settings.locator('input')).toHaveCount(0);
+    await expect(settings.locator('input[type=password]')).toHaveCount(0);
   });
 }

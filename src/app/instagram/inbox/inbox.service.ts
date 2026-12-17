@@ -40,15 +40,6 @@ export interface Page<T> {
   data: T[];
   meta: { page: number; per_page: number; has_more: boolean };
 }
-export interface InboxConnection {
-  epoch: number;
-  provider: 'unified' | 'facebook_page';
-  username: string;
-  status: 'connected' | 'expired' | 'attention';
-  validated_at: string | null;
-  synced_at: string | null;
-  expires_at: string | null;
-}
 export interface SyncStatus {
   mode?: 'individual' | 'full' | 'incremental';
   pages?: number;
@@ -113,19 +104,6 @@ export class InboxService {
   }
   read(id: number, through_id: number): Promise<{ through_id: number }> {
     return this.one<{ through_id: number }>(threadUrl(id) + '/read', { through_id });
-  }
-  connection(): Promise<InboxConnection> {
-    return this.one<InboxConnection>(inboxRoot + 'connection');
-  }
-  changeConnection(
-    action: 'connect' | 'verify' | 'disconnect',
-    epoch: number,
-    access_token?: string,
-  ): Promise<InboxConnection> {
-    return this.one<InboxConnection>(
-      inboxRoot + 'connection/' + action,
-      action === 'connect' ? { epoch, access_token } : { epoch },
-    );
   }
   status(): Promise<SyncStatus> {
     return this.one<SyncStatus>(inboxRoot + 'sync-status');

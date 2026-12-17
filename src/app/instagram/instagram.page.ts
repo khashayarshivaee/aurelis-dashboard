@@ -10,16 +10,16 @@ import { AuthService, errorMessage } from '../auth/auth.service';
 
 import { AnalyticsComponent } from './analytics';
 import { ContentGalleryComponent } from './content-gallery';
-import { InboxConnectionComponent } from './inbox/inbox-connection';
+import { FeatureAccessComponent } from './feature-access';
 import { InstagramAssetPipe } from './instagram-asset.pipe';
-import { InstagramService, type InstagramAccount, type LinkedAccount } from './instagram.service';
+import { InstagramService, type InstagramAccount, type Promotion, type LinkedAccount } from './instagram.service';
 import { StudioComponent } from './studio/studio';
 
 @Component({
   selector: 'app-instagram',
   imports: [
     RouterLink,
-    InboxConnectionComponent,
+    FeatureAccessComponent,
     StudioComponent,
     InstagramAssetPipe,
     AnalyticsComponent,
@@ -47,7 +47,11 @@ export class InstagramPage {
   readonly busy = signal(false);
   readonly error = signal('');
   readonly confirmed = signal(false);
-  readonly facebook = signal(true);
+  readonly unified = signal(true);
+  readonly facebook = signal(false);
+  readonly editing = signal(false);
+  readonly preview = signal<Promotion | null>(null);
+  readonly notice = signal('');
   readonly pages = signal<LinkedAccount[]>([]);
   readonly selected = signal('');
   #pendingToken = '';
@@ -75,7 +79,7 @@ export class InstagramPage {
 
   select(settings: boolean, content = false, analytics = false, studio = false): void {
     if (this.busy() || !this.account() || (settings && !this.admin())) return;
-    this.provider(this.account()?.provider !== 'instagram');
+    this.edit(!this.account()?.instagram_user_id);
     this.error.set('');
     this.confirmed.set(false);
     this.settings.set(settings);
@@ -84,7 +88,10 @@ export class InstagramPage {
     this.studio.set(studio);
   }
 
-  provider(facebook: boolean): void {
+  provider(facebook: boolean, unified = false): void {
+    this.unified.set(unified);
+    this.preview.set(null);
+    this.notice.set('');
     this.facebook.set(facebook);
     this.error.set('');
     this.#pendingToken = '';
@@ -93,6 +100,58 @@ export class InstagramPage {
     this.form.reset({ instagram_user_id: facebook ? '' : (this.account()?.instagram_user_id ?? '') });
   }
 
+  edit(open: boolean): void {
+    this.provider(false, true);
+    this.editing.set(open);
+  }
+  async manage(action: 'preview' | 'promotion' | 'verify' | 'disconnect'): Promise<void> {
+    const account = this.account();
+    if (!this.admin() || this.busy() || !account) return;
+    const epoch = account.epoch ?? 0;
+    const preview = this.preview();
+    if (action === 'promotion' && !preview) return;
+    if (
+      action === 'disconnect' &&
+      !window.confirm(
+        'Disconnect Instagram? Profile updates, media sync, publishing, Inbox sync and analytics refresh will stop. Scheduled posts cannot run while disconnected. Saved history will remain.',
+      )
+    )
+      return;
+    this.busy.set(true);
+    this.error.set('');
+    this.notice.set('');
+    try {
+      if (action === 'preview') {
+        this.preview.set(await this.api.preview(epoch));
+        return;
+      }
+      const payload =
+        action === 'disconnect'
+          ? { confirmed: true }
+          : action === 'promotion'
+            ? { confirmed: true, confirmation: preview?.confirmation }
+            : {};
+      const data =
+        action === 'verify' && account.method !== 'unified'
+          ? await this.api.refresh()
+          : await this.api.manage(action, epoch, payload);
+      this.account.set(data);
+      this.edit(false);
+      this.notice.set(
+        action === 'disconnect'
+          ? 'Instagram disconnected.'
+          : action === 'verify'
+            ? 'Connection verified.'
+            : 'Unified Login is active.',
+      );
+    } catch (error) {
+      this.preview.set(null);
+      if (error instanceof HttpErrorResponse && (error.status === 409 || action === 'verify')) await this.load();
+      this.error.set(this.message(error));
+    } finally {
+      this.busy.set(false);
+    }
+  }
   async refresh(): Promise<void> {
     if (!this.admin() || this.busy() || this.account()?.status !== 'connected') return;
     this.busy.set(true);
@@ -124,6 +183,17 @@ export class InstagramPage {
     this.#pendingToken = '';
     this.busy.set(true);
     try {
+      if (this.unified()) {
+        this.account.set(
+          await this.api.manage('connect', this.account()?.epoch ?? 0, {
+            instagram_user_id: this.form.controls.instagram_user_id.value,
+            access_token,
+          }),
+        );
+        this.edit(false);
+        this.notice.set('Unified Login connected.');
+        return;
+      }
       if (this.facebook() && !page) {
         const pages = await this.api.discover(access_token);
         if (this.destroyRef.destroyed) return;
@@ -164,10 +234,14 @@ export class InstagramPage {
   private message(error: unknown): string {
     if (error instanceof HttpErrorResponse) {
       if ([401, 403, 419, 429].includes(error.status)) return errorMessage(error);
-      if (error.status === 409) return 'Reconnect the account before refreshing.';
+      if (error.status === 409) return 'The connection changed. Reload Settings and try again.';
+      if (error.error?.reason === 'network') return 'Unable to reach Instagram. Please try again.';
+      if (error.status >= 500) return 'Instagram verification is temporarily unavailable. Try again later.';
       if (error.status === 422) {
         const response = error.error;
         switch (response?.reason) {
+          case 'missing_basic':
+            return 'Grant instagram_basic to connect this account.';
           case 'missing_permissions':
             return 'Grant pages_show_list, pages_read_engagement and instagram_basic to the app.';
           case 'page_mismatch':

@@ -4,7 +4,21 @@ import { firstValueFrom } from 'rxjs';
 
 import { apiOrigin } from '../auth/session.interceptor';
 
+export type Capabilities = Record<
+  'profile' | 'media' | 'publishing' | 'inbox' | 'comments' | 'analytics' | 'webhooks',
+  string
+>;
+export interface Promotion {
+  confirmation: string;
+  capabilities: Capabilities;
+  username: string;
+}
 export interface InstagramAccount {
+  method?: 'unified' | 'facebook' | 'instagram' | null;
+  epoch?: number;
+  verified_at?: string | null;
+  can_promote?: boolean;
+  capabilities?: Capabilities;
   status: 'disconnected' | 'connected' | 'expired' | 'revoked';
   provider: 'facebook' | 'instagram' | null;
   facebook_page_name: string | null;
@@ -53,6 +67,7 @@ export interface GalleryPage {
   meta: { current_page: number; last_page: number; total: number };
 }
 export interface SyncStatus {
+  refresh_allowed?: boolean;
   state: 'idle' | 'queued' | 'running' | 'success' | 'failed' | 'rate_limited' | 'expired' | 'revoked';
   total: number;
   processed: number;
@@ -73,6 +88,16 @@ export class InstagramService {
   connect(input: ConnectionInput): Promise<InstagramAccount> {
     return this.post('connect', input);
   }
+  preview(epoch: number): Promise<Promotion> {
+    return this.post('connection/promotion', { epoch });
+  }
+  manage(
+    action: 'connect' | 'promotion' | 'disconnect' | 'verify',
+    epoch: number,
+    input: object = {},
+  ): Promise<InstagramAccount> {
+    return this.post(`connection/${action}`, { epoch, ...input });
+  }
   refresh(): Promise<InstagramAccount> {
     return this.post('refresh', {});
   }
@@ -89,7 +114,18 @@ export class InstagramService {
   sync(mode: string): Promise<SyncStatus> {
     return this.post('media/sync', { mode });
   }
-  private async post<T>(action: 'connect' | 'discover' | 'refresh' | 'media/sync', input: object): Promise<T> {
+  private async post<T>(
+    action:
+      | 'connect'
+      | 'discover'
+      | 'refresh'
+      | 'media/sync'
+      | 'connection/promotion'
+      | 'connection/disconnect'
+      | 'connection/verify'
+      | 'connection/connect',
+    input: object,
+  ): Promise<T> {
     await firstValueFrom(this.http.get<void>(apiOrigin + '/sanctum/csrf-cookie'));
     return (await firstValueFrom(this.http.post<{ data: T }>(base + action, input))).data;
   }

@@ -73,7 +73,13 @@ export class ContentGalleryComponent {
     if (!this.destroy.destroyed) this.timer = setTimeout(() => void this.check(), 2500);
   }
   async sync(): Promise<void> {
-    if (!this.admin() || this.syncing() || this.status()?.connection !== 'connected') return;
+    if (
+      !this.admin() ||
+      this.syncing() ||
+      this.status()?.refresh_allowed === false ||
+      this.status()?.connection !== 'connected'
+    )
+      return;
     this.starting.set(true);
     this.error.set('');
     try {

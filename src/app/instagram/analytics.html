@@ -6,7 +6,7 @@
   </div>
   @if(admin()&&status()?.connection==='connected'){<button
     class="primary"
-    [disabled]="active()||loading()||range.dirty"
+    [disabled]="blocked()||active()||loading()||range.dirty"
     (click)="poll(true)"
   >
     {{active()?'Syncing…':'Sync Analytics'}}</button
@@ -30,7 +30,12 @@
 <p role="alert">{{error()}} <button (click)="read();poll()">Retry</button></p>
 }
 <div role="status">
-  @if(active()){
+  @if(blocked()&&status()?.connection==='connected'){
+  <p>
+    {{status()?.access==='missing_permission'?'Instagram Insights permission is required to refresh analytics.':'Live
+    analytics are unavailable. Verify access in Settings.'}} Saved insights may be outdated.
+  </p>
+  }@else if(active()){
   <p>Synchronizing {{status()?.from}} – {{status()?.to}} · {{status()?.processed}} / {{status()?.total}} steps</p>
   } @else if(status()?.connection==='expired'||status()?.connection==='revoked'){
   <p>Connection {{status()?.connection}}. Reconnect in Settings. Saved insights remain available.</p>
@@ -49,7 +54,7 @@
   <p>Analytics synchronized · {{status()?.from}} – {{status()?.to}}</p>
   } }} @if(loading()){
   <p>Loading analytics…</p>
-  } @if(stale()){
+  } @if(stale()&&!blocked()){
   <p>Some metrics are over 24 hours old. Sync to refresh.</p>
   }
 </div>
@@ -59,7 +64,10 @@
   {{o.prior.range[0]}} – {{o.prior.range[1]}}} @else{ · Previous period outside available history}
 </p>
 @if(empty()){
-<p>No account analytics synchronized for this period. Select a range and sync to retrieve available insights.</p>
+<p>
+  No account analytics synchronized for this period. @if(!blocked()){Select a range and sync to retrieve available
+  insights.}
+</p>
 }
 <section class="kpis">
   @for(key of metrics;track key){

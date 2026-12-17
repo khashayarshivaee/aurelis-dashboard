@@ -46,6 +46,8 @@ export interface Ranking {
   pages: number;
 }
 export interface Progress {
+  access?: string;
+  refresh_allowed?: boolean;
   state: string;
   connection: string;
   permission: string;

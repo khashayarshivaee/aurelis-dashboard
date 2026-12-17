@@ -164,6 +164,7 @@ describe('Instagram Manager', () => {
   it('discovers and confirms a specific Page then refreshes with no token in the request', async () => {
     await load();
     page.select(true);
+    page.provider(true);
     fixture.detectChanges();
     expect(root.textContent).toContain('Discover accounts');
     const token = crypto.randomUUID();
@@ -222,6 +223,7 @@ describe('Instagram Manager', () => {
   it('clears discovery credentials when no linked accounts exist', async () => {
     await load();
     page.select(true);
+    page.provider(true);
     page.form.controls.access_token.setValue(crypto.randomUUID());
     const discovery = page.submit();
     (await post('discover')).flush({ data: [] });
@@ -244,61 +246,74 @@ describe('Instagram Manager', () => {
     expect(root.textContent).toContain('Reconnect required');
     expect(root.querySelector('.refresh')).toBeNull();
   });
-  it('manages independent Inbox access and clears credentials on submit and cancellation', async () => {
-    await load({ ...disconnected, provider: 'facebook', status: 'connected', username: 'studio' });
+  it('previews feature access before promoting the stored token and confirms disconnect', async () => {
+    const account = {
+      ...disconnected,
+      provider: 'facebook',
+      status: 'revoked',
+      username: 'studio',
+      instagram_user_id: '111',
+      epoch: 0,
+      can_promote: true,
+    };
+    await load(account);
     page.select(true);
     fixture.detectChanges();
-    const url = apiOrigin + '/api/v1/instagram/inbox/connection';
-    const legacy = { provider: 'facebook_page', epoch: 0, status: 'connected', username: 'studio' };
-    const unified = { ...legacy, provider: 'unified', epoch: 1 };
-    const panel = root.querySelector<HTMLElement>('app-inbox-connection')!;
-    const click = (label: string) => {
-      Array.from(panel.querySelectorAll('button'))
-        .find((b) => b.textContent?.trim() === label)!
-        .click();
-      fixture.detectChanges();
+    expect(root.textContent).toContain('Use existing Unified Login connection');
+    expect(root.querySelector('input[type=password]')).toBeNull();
+    const preview = page.manage('preview');
+    const req = await post('connection/promotion');
+    expect(req.request.body).toEqual({ epoch: 0 });
+    const capabilities = {
+      analytics: 'missing_permission',
+      publishing: 'granted',
+      inbox: 'available',
+      webhooks: 'not_configured',
     };
-    const settle = async () => {
-      await Promise.resolve();
-      await Promise.resolve();
-      await Promise.resolve();
-      fixture.detectChanges();
-    };
-    http.expectOne(url).flush({ data: legacy });
-    await settle();
-    expect(panel.textContent).toContain('Facebook Page');
-    click('Connect Token');
-    const input = panel.querySelector('input')!;
-    expect(input.type).toBe('password');
+    req.flush({ data: { confirmation: 'proof', capabilities, username: 'studio' } });
+    await preview;
+    fixture.detectChanges();
+    expect(root.textContent).toContain('Missing permission');
+    expect(root.textContent).toContain('Permission granted');
+    expect(root.textContent).toContain('Confirm switch');
+    const promote = page.manage('promotion');
+    const confirm = await post('connection/promotion');
+    expect(confirm.request.body).toEqual({ epoch: 0, confirmed: true, confirmation: 'proof' });
+    confirm.flush({
+      data: { ...account, method: 'unified', status: 'connected', can_promote: false, epoch: 1, capabilities },
+    });
+    await promote;
+    fixture.detectChanges();
+    expect(root.textContent).not.toContain('Use existing Unified Login connection');
+    page.edit(true);
+    fixture.detectChanges();
+    expect(root.querySelectorAll('input[type=password]')).toHaveLength(1);
+    page.form.controls.access_token.setValue(crypto.randomUUID());
+    page.edit(false);
+    expect(page.form.controls.access_token.value).toBe('');
+    const dialog = vi.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValueOnce(true);
+    await page.manage('disconnect');
+    const disconnect = page.manage('disconnect');
+    const remove = await post('connection/disconnect');
+    expect(remove.request.body).toEqual({ epoch: 1, confirmed: true });
+    remove.flush({ data: disconnected });
+    await disconnect;
+    dialog.mockRestore();
+  });
+  it('defaults to Unified Login and clears the submitted token', async () => {
+    await load();
+    page.select(true);
+    fixture.detectChanges();
+    expect(root.textContent).toContain('System User Access Token');
     const token = crypto.randomUUID();
-    input.value = token;
-    click('Verify and connect');
-    expect(input.value).toBe('');
-    const save = http.expectOne(url + '/connect');
-    expect(save.request.body).toEqual({ epoch: 0, access_token: token });
-    expect(save.request.withCredentials).toBe(true);
-    save.flush({ data: unified });
-    await settle();
-    click('Replace Token');
-    const replacement = panel.querySelector('input')!;
-    expect(replacement.value).toBe('');
-    replacement.value = token;
-    click('Cancel');
-    expect(replacement.value).toBe('');
-    click('Verify Connection');
-    const verify = http.expectOne(url + '/verify');
-    expect(verify.request.body).toEqual({ epoch: 1 });
-    verify.flush({ message: token }, { status: 422, statusText: 'Invalid' });
-    await settle();
-    expect(panel.textContent).not.toContain(token);
-    expect(panel.textContent).toContain('Verification failed');
-    const confirm = vi.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValueOnce(true);
-    click('Disconnect');
-    http.expectNone(url + '/disconnect');
-    click('Disconnect');
-    http.expectOne(url + '/disconnect').flush({ data: legacy });
-    await settle();
-    expect(panel.textContent).toContain('Facebook Page');
-    confirm.mockRestore();
+    page.form.patchValue({ instagram_user_id: '11', access_token: token });
+    const submit = page.submit();
+    expect(page.form.controls.access_token.value).toBe('');
+    const req = await post('connection/connect');
+    expect(req.request.body).toEqual({ instagram_user_id: '11', access_token: token, epoch: 0 });
+    req.flush({ message: token }, { status: 422, statusText: 'Unprocessable' });
+    await submit;
+    fixture.detectChanges();
+    expect(root.textContent).not.toContain(token);
   });
 });

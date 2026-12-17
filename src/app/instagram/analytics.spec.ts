@@ -135,4 +135,13 @@ describe('Instagram analytics', () => {
     expect(root.textContent).toContain(text);
     expect(page.overview()?.current.values['views']).toBe(25);
   });
+  it('retains historical analytics when Insights access is missing', async () => {
+    const status = { ...progress, access: 'missing_permission', last_synced_at: stamp };
+    await load(status);
+    expect(root.textContent).toContain('Instagram Insights permission is required');
+    expect(page.change('views')).toBe(25);
+    expect(root.querySelector<HTMLButtonElement>('header button')!.disabled).toBe(true);
+    await page.poll(true);
+    http.expectNone(base + 'sync');
+  });
 });

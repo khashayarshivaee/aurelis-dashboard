@@ -1,0 +1,26 @@
+:host {
+  display: block;
+  margin-top: 28px;
+}
+h3 {
+  font-size: 1.55rem;
+}
+dl {
+  font-size: 0.87rem;
+  max-width: 40rem;
+}
+div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 0;
+  border-top: 1px solid var(--rule);
+}
+dd {
+  margin: 0;
+  text-align: right;
+  color: var(--muted);
+}
+.available {
+  color: var(--gold);
+}

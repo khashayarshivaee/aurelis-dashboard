@@ -201,3 +201,12 @@ test('Inbox forwards only scoped reads, dashboard read state and sync', () => {
   ])
     assert.equal(send('GET', path), false);
 });
+test('Unified Login requires exact paths and protected POST requests', () => {
+  for (const action of ['connect', 'promotion', 'disconnect', 'verify']) {
+    const url = '/api/v1/instagram/connection/' + action;
+    assert.equal(proxy.bypass({ method: 'POST', url, headers }), undefined);
+    assert.equal(proxy.bypass({ method: 'GET', url, headers }), false);
+    assert.equal(proxy.bypass({ method: 'POST', url, headers: { ...headers, 'x-xsrf-token': '' } }), false);
+    assert.equal(proxy.bypass({ method: 'POST', url: url + '?access_token=x', headers }), false);
+  }
+});

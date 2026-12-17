@@ -335,4 +335,181 @@ describe('Instagram Inbox', () => {
     expect(button.disabled).toBe(true);
     expect(page.state.active()).toBe(2);
   });
+
+  const eligibility = {
+    generation: 'a'.repeat(64),
+    can_reply: true,
+    reply_disabled_reason: null,
+    reply_window_expires_at: '2099-01-01T10:00:00Z',
+    supported_attachment_types: ['image/jpeg', 'image/png', 'video/mp4'],
+    max_text_length: 1000,
+  };
+  const sendButton = () => root.querySelector<HTMLButtonElement>('[aria-label="Send reply"]')!;
+  const field = () => root.querySelector<HTMLTextAreaElement>('footer textarea')!;
+  async function compose(id = 2, allowed = true) {
+    await open(id);
+    req('conversations/' + id + '/messages?page=1').flush({
+      ...packet([]),
+      eligibility: allowed ? eligibility : { ...eligibility, can_reply: false, reply_disabled_reason: 'closed' },
+    });
+    await settle();
+  }
+  function write(value: string) {
+    field().value = value;
+    field().dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+  }
+  function sent() {
+    const request = req('conversations/2/messages');
+    const body = request.request.body as FormData;
+    request.flush({
+      data: { client_id: body.get('client_id'), status: 'sent', message_id: 7, created_at: '2026-03-01T12:00:00Z' },
+    });
+    return body;
+  }
+  it('explains a closed window and disables both controls', async () => {
+    await start();
+    await compose(2, false);
+    expect(field().disabled).toBe(true);
+    expect(root.textContent).toContain('Reply window closed');
+    expect(sendButton().disabled).toBe(true);
+  });
+  it('sends multiline Unicode once on desktop Enter, preserving Shift and IME', async () => {
+    await start();
+    await compose();
+    expect(field().disabled).toBe(false);
+    write(' ');
+    expect(sendButton().disabled).toBe(true);
+    write('💎'.repeat(251));
+    expect(sendButton().disabled).toBe(true);
+    write('سلام\n💎');
+    for (const options of [{ shiftKey: true }, { isComposing: true }])
+      field().dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', ...options }));
+    http.expectNone(inboxRoot + 'conversations/2/messages');
+    field().dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+    sendButton().click();
+    fixture.detectChanges();
+    expect(root.textContent).toContain('Sending');
+    expect(sent().get('text')).toBe('سلام\n💎');
+    await settle();
+    expect(field().value).toBe('');
+    expect(root.querySelectorAll('article.out')).toHaveLength(1);
+    expect(root.textContent).toContain('Sent');
+    page.state.revision.update((n) => n + 1);
+    await settle();
+    req('conversations/2/messages?page=1').flush({
+      ...packet([{ ...message, direction: 'outgoing', id: 7 }]),
+      eligibility,
+    });
+    await settle();
+    expect(root.querySelectorAll('article.out')).toHaveLength(1);
+  });
+  it('keeps drafts and late send responses in the original conversation', async () => {
+    await start();
+    await compose(1);
+    write('My draft');
+    await compose();
+    expect(field().value).toBe('');
+    write('Another thread');
+    sendButton().click();
+    await compose(1);
+    sent();
+    await settle();
+    expect(field().value).toBe('My draft');
+    expect(root.querySelector('app-message-thread')?.textContent).not.toContain('Another thread');
+    expect(page.state.rows()[0].id).toBe(2);
+    await compose();
+    expect(field().value).toBe('');
+    expect(root.querySelector('article.out')?.textContent).toContain('Another thread');
+  });
+  it('retries only a rejected attempt with its original UUID and preserves ambiguous results', async () => {
+    await start();
+    await compose();
+    write('Test');
+    sendButton().click();
+    const post = req('conversations/2/messages');
+    const key = post.request.body.get('client_id');
+    post.flush({ data: { client_id: key, status: 'failed', attempt: 1, reason: 'rejected' } });
+    await settle();
+    expect(field().value).toBe('Test');
+    expect(root.textContent).toContain('Failed');
+    root.querySelector<HTMLButtonElement>('article .more')!.click();
+    const retry = req('conversations/2/messages');
+    expect(retry.request.body.get('retry_attempt')).toBe('1');
+    expect(retry.request.body.get('client_id')).toBe(key);
+    retry.flush({ data: { client_id: key, status: 'unknown' } });
+    await settle();
+    expect(root.textContent).toContain('Status unknown');
+    expect(root.textContent).not.toContain('Retry reply');
+    expect(sendButton().disabled).toBe(true);
+  });
+  it('previews, removes and sends a file without text', async () => {
+    await start();
+    await compose();
+    const input = root.querySelector<HTMLInputElement>('footer input')!;
+    const create = vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:mock');
+    const revoke = vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => undefined);
+    try {
+      Object.defineProperty(input, 'files', { value: [new File(['test'], 'photo.jpg', { type: 'image/jpeg' })] });
+      input.dispatchEvent(new Event('change'));
+      await settle();
+      expect(root.querySelector('img[alt="Attachment preview"]')).toBeTruthy();
+      root.querySelector<HTMLButtonElement>('.preview button')!.click();
+      await settle();
+      expect(revoke).toHaveBeenCalledWith('blob:mock');
+      expect(sendButton().disabled).toBe(true);
+      input.dispatchEvent(new Event('change'));
+      await settle();
+      sendButton().click();
+      const body = sent();
+      expect(body.has('attachment')).toBe(true);
+      expect(body.has('text')).toBe(false);
+      await settle();
+      expect(root.querySelector('.preview')).toBeNull();
+    } finally {
+      create.mockRestore();
+      revoke.mockRestore();
+    }
+  });
+  it('drops drafts on credential generation change', async () => {
+    await start();
+    await compose();
+    write('Private');
+    page.state.replies.restore(1, { ...eligibility, generation: 'b'.repeat(64) }, [], []);
+    expect(page.state.replies.draft(2).text).toBe('');
+  });
+
+  it('clears private text on session expiration', async () => {
+    await start();
+    await compose();
+    write('Private');
+    sendButton().click();
+    req('conversations/2/messages').flush({}, { status: 401, statusText: 'Unauthorized' });
+    await settle();
+    expect(field().value).toBe('');
+    expect(field().disabled).toBe(true);
+  });
+  it('treats a lost browser response as unknown until sync confirms its id', async () => {
+    await start();
+    await compose();
+    write('Pending');
+    sendButton().click();
+    const pending = req('conversations/2/messages');
+    const client_id = pending.request.body.get('client_id');
+    pending.error(new ProgressEvent('error'));
+    await settle();
+    expect(root.textContent).toContain('Status unknown');
+    expect(sendButton().disabled).toBe(true);
+    page.state.revision.update((n) => n + 1);
+    await settle();
+    req('conversations/2/messages?page=1').flush({
+      ...packet([{ ...message, direction: 'outgoing', id: 7, body: 'Pending' }]),
+      eligibility,
+      replies: [{ client_id, status: 'sent', message_id: 7 }],
+    });
+    await settle();
+    expect(root.textContent).not.toContain('Status unknown');
+    expect(root.querySelectorAll('article.out')).toHaveLength(1);
+    expect(field().value).toBe('');
+  });
 });

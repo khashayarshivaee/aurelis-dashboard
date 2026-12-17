@@ -17,16 +17,16 @@ import { chevronBackOutline, informationCircleOutline } from 'ionicons/icons';
 
 import { AttachmentComponent } from './attachment';
 import { AvatarComponent } from './avatar';
+import { ComposerComponent } from './composer';
 import { InboxService, customerName, mergeRows, failure, type Conversation, type Message } from './inbox.service';
 import { InboxState } from './inbox.state';
-import { ReadOnlyComposerComponent } from './read-only-composer';
 
 function day(time: number) {
   return Math.floor((time + 14400000) / 86400000);
 }
 @Component({
   selector: 'app-message-thread',
-  imports: [IonIcon, AvatarComponent, AttachmentComponent, ReadOnlyComposerComponent, DatePipe],
+  imports: [IonIcon, AvatarComponent, AttachmentComponent, ComposerComponent, DatePipe],
   templateUrl: 'message-thread.html',
   styleUrl: 'message-thread.scss',
 })
@@ -45,15 +45,19 @@ export class MessageThreadComponent {
   readonly more = signal(false);
   readonly waiting = signal(false);
   readonly grouped = computed(() =>
-    this.items().map((m, index, items) => {
-      const date = day(Date.parse(m.sent_at));
-      const separator = !index || day(Date.parse(items[index - 1].sent_at)) !== date;
-      const age = day(Date.now()) - date;
-      return { m, format: separator ? (age === 0 ? "'Today'" : age === 1 ? "'Yesterday'" : 'd MMMM y') : '' };
-    }),
+    mergeRows(this.replies.messages(this.row().id), this.items())
+      .sort((a, b) => Date.parse(a.sent_at) - Date.parse(b.sent_at) || a.id - b.id)
+      .map((m, index, items) => {
+        const date = day(Date.parse(m.sent_at));
+        const separator = !index || day(Date.parse(items[index - 1].sent_at)) !== date;
+        const age = day(Date.now()) - date;
+        return { m, format: separator ? (age === 0 ? "'Today'" : age === 1 ? "'Yesterday'" : 'd MMMM y') : '' };
+      }),
   );
   private api = inject(InboxService);
   private state = inject(InboxState);
+  readonly replies = this.state.replies;
+  readonly draft = computed(() => this.replies.draft(this.row().id));
   private destroy = inject(DestroyRef);
   private version = 0;
   private page = 0;
@@ -61,6 +65,12 @@ export class MessageThreadComponent {
   private lastRead = 0;
   private retryOlder = false;
   constructor() {
+    effect(() => {
+      if (this.replies.submitted()?.id === untracked(() => this.row().id))
+        requestAnimationFrame(() => {
+          if (!this.destroy.destroyed) this.latest();
+        });
+    });
     effect(() => {
       this.state.revision();
       untracked(() => void this.load());
@@ -91,6 +101,7 @@ export class MessageThreadComponent {
       const all = mergeRows(existing, incoming).sort(
         (a, b) => Date.parse(a.sent_at) - Date.parse(b.sent_at) || a.id - b.id,
       );
+      if (!older) this.replies.restore(id, response.eligibility, response.replies ?? [], all);
       this.items.set(all);
       this.page = page;
       this.more.set(response.meta.has_more);

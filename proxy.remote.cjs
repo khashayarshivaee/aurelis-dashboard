@@ -26,7 +26,9 @@ function inbox(method, url) {
   if (!url.startsWith(root) || url.length > 1500 || url.includes('#')) return false;
   const path = url.slice(root.length);
   if (method === 'POST')
-    return /^(sync|connection\/(?:connect|verify|disconnect)|conversations\/[1-9]\d{0,15}\/read)$/.test(path);
+    return /^(sync|connection\/(?:connect|verify|disconnect)|conversations\/[1-9]\d{0,15}\/(?:read|messages))$/.test(
+      path,
+    );
   if (method !== 'GET') return false;
   if (
     /^(connection|sync-status|conversations\/[1-9]\d{0,15}(?:\/(?:avatar|contact|attachments\/[1-9]\d{0,15}))?)$/.test(

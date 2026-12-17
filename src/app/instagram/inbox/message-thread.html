@@ -37,12 +37,32 @@
         @if(m.body){
         <p dir="auto">{{m.body}}</p>
         }@else if(!m.attachments.length){<em
-          >{{m.content_kind==='share'?'Shared
+          >{{m.content_kind==='attachment'?'Attachment':m.content_kind==='share'?'Shared
           media':m.content_kind==='story'?'Story':m.content_kind==='unsupported'?'Unsupported message':'Message
           unavailable'}}</em
         >}
       </div>
+      @if(m.direction==='outgoing'){<small>Sent</small>}
       <time [attr.datetime]="m.sent_at" title="Dubai time">{{m.sent_at|date:'HH:mm':'+0400'}}</time>
+    </div>
+  </article>
+  } @for(r of replies.unresolved(row().id);track r.client_id){
+  <p class="notice">
+    {{r.status==='failed'?'Failed':r.status==='unknown'?'Status unknown · Check Instagram':'Sending…'}} ·
+    {{r.created_at|date:'d MMM HH:mm':'+0400'}}
+  </p>
+  } @if(draft().receipt;as receipt){
+  <article class="out" aria-label="Outgoing reply">
+    <div class="group">
+      <div class="bubble"><p dir="auto">{{draft().text||'Attachment'}}</p></div>
+      <small role="status"
+        >{{receipt.status==='failed'?'Failed':receipt.status==='unknown'?'Status unknown':'Sending…'}}</small
+      >
+      @if(receipt.status==='failed'){
+      <button class="more" [disabled]="!!replies.reason(row().id)" (click)="replies.submit(row().id,true)">
+        Retry reply
+      </button>
+      }
     </div>
   </article>
   }
@@ -53,4 +73,4 @@
 >
   Couldn’t update read state · Retry</button
 >}
-<app-read-only-composer />
+<app-inbox-composer [thread]="row().id" />

@@ -1,0 +1,45 @@
+@let id=thread(); @let d=draft(); @if(preview()){
+<div class="preview">
+  @if(d.file?.type?.startsWith('image/')){<img [src]="preview()" alt="Attachment preview" />} @else{<video
+    [src]="preview()"
+    controls
+    aria-label="Video preview"
+  ></video
+  >}
+  <button [disabled]="replies.busy(id)" (click)="replies.edit(id,'')">Remove attachment</button>
+</div>
+}
+<footer aria-label="Reply">
+  <input
+    type="file"
+    #picker
+    hidden
+    [accept]="types().join(',')"
+    (change)="choose(picker)"
+    [disabled]="disabled()||!!d.text.trim()||!!d.file||!types().length"
+  />
+  <button class="clip" aria-label="Attach media" [disabled]="picker.disabled" (click)="picker.click()">
+    <ion-icon [icon]="icons.attachOutline" />
+  </button>
+  <textarea
+    #field
+    dir="auto"
+    rows="1"
+    autocomplete="off"
+    [disabled]="!!replies.reason(id)||!!d.file"
+    [readOnly]="replies.busy(id)"
+    [value]="d.text"
+    (input)="replies.edit(id,$any($event.target).value)"
+    (keydown)="key($event)"
+    aria-label="Write a reply"
+    [placeholder]="d.file?'Attachment ready':'Write a reply…'"
+  ></textarea>
+  <button [disabled]="disabled()||invalid()||!!d.receipt" aria-label="Send reply" (click)="replies.submit(id)">
+    <ion-icon [icon]="icons.paperPlaneOutline" />
+  </button>
+</footer>
+<small role="status">
+  @if(replies.reason(id)){ {{replies.reason(id)}} } @else if(d.error){ {{d.error}} } @else if(d.text.trim() &&
+  invalid()){Use up to {{limit()}} UTF-8 bytes.} @else if(replies.busy(id)&&d.file){Uploading…
+  {{d.progress===undefined?'':d.progress+'%'}}}
+</small>

@@ -164,7 +164,7 @@ test('studio permits only typed reads and protected publication commands', () =>
   }
 });
 
-test('Inbox forwards only scoped reads, dashboard read state and sync', () => {
+test('Inbox forwards only scoped reads, dashboard read state, replies and sync', () => {
   const send = (method, path, h = headers) =>
     proxy.bypass({ method, headers: h, url: '/api/v1/instagram/inbox/' + path });
   for (const path of [
@@ -185,11 +185,17 @@ test('Inbox forwards only scoped reads, dashboard read state and sync', () => {
     'connection/verify',
     'connection/disconnect',
     'conversations/2/read',
+    'conversations/2/messages',
   ]) {
     assert.equal(send('POST', path), undefined);
     assert.equal(send('POST', path, { ...headers, 'x-xsrf-token': '' }), false);
   }
-  for (const path of ['conversations/2/messages', 'conversations/1/seen', 'conversations/1/send'])
+  for (const path of [
+    'conversations/2/messages?recipient=1',
+    'conversations/0/messages',
+    'conversations/1/seen',
+    'conversations/1/send',
+  ])
     assert.equal(send('POST', path), false);
   for (const path of [
     'connection/connect',

@@ -2,6 +2,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { computed, DestroyRef, inject, Injectable, signal } from '@angular/core';
 
 import { InboxService, failure, mergeRows, type Conversation, type SyncStatus } from './inbox.service';
+import { Replies } from './replies';
 
 @Injectable()
 export class InboxState {
@@ -34,6 +35,23 @@ export class InboxState {
       ? null
       : this.rows().filter((c) => c.unread_count > 0).length,
   );
+  readonly replies = new Replies((id, message) => {
+    const update = (c: Conversation): Conversation =>
+      c.id !== id || Date.parse(c.activity_at) > Date.parse(message.sent_at)
+        ? c
+        : {
+            ...c,
+            activity_at: message.sent_at,
+            last_message: {
+              id: message.id,
+              direction: 'outgoing',
+              sent_at: message.sent_at,
+              preview: message.body?.slice(0, 120) ?? 'Attachment',
+            },
+          };
+    this.rows.update((rows) => rows.map(update).sort((a, b) => Date.parse(b.activity_at) - Date.parse(a.activity_at)));
+    this.selected.update((row) => (row ? update(row) : null));
+  });
   constructor() {
     this.destroy.onDestroy(() => {
       clearTimeout(this.searchTimer);

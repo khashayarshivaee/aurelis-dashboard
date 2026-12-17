@@ -1,6 +1,6 @@
-import { HttpClient, HttpErrorResponse } from '@angular/common/http';
+import { HttpClient, HttpErrorResponse, HttpEventType } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
-import { firstValueFrom } from 'rxjs';
+import { firstValueFrom, filter, tap } from 'rxjs';
 
 import { errorMessage } from '../../auth/auth.service';
 import { apiOrigin } from '../../auth/session.interceptor';
@@ -19,6 +19,27 @@ export interface Attachment {
   width: number | null;
   height: number | null;
   preview_available: boolean;
+}
+export interface Eligibility {
+  generation: string;
+  can_reply: boolean;
+  reply_disabled_reason: 'closed' | 'unknown' | 'connection' | 'permission' | 'participant' | null;
+  reply_window_expires_at: string | null;
+  supported_attachment_types: string[];
+  max_text_length: number;
+}
+export interface Receipt {
+  client_id: string;
+  status: 'pending' | 'sending' | 'sent' | 'failed' | 'unknown';
+  attempt: number;
+  reason?: string;
+  message_id?: number;
+  created_at: string;
+  connection_changed?: boolean;
+}
+export interface HistoryPage extends Page<Message> {
+  eligibility?: Eligibility;
+  replies?: Receipt[];
 }
 export interface Message {
   id: number;
@@ -96,8 +117,23 @@ export class InboxService {
   contact(id: number): Promise<Contact> {
     return this.one<Contact>(threadUrl(id) + '/contact');
   }
-  messages(id: number, page: number): Promise<Page<Message>> {
-    return firstValueFrom(this.http.get<Page<Message>>(threadUrl(id) + '/messages', { params: { page } }));
+  async send(id: number, body: FormData, progress: (value: number) => void): Promise<Receipt> {
+    const response = await firstValueFrom(
+      this.http
+        .post<{ data: Receipt }>(threadUrl(id) + '/messages', body, { observe: 'events', reportProgress: true })
+        .pipe(
+          tap((event) => {
+            if (event.type === HttpEventType.UploadProgress && event.total)
+              progress(Math.round((100 * event.loaded) / event.total));
+          }),
+          filter((event) => event.type === HttpEventType.Response),
+        ),
+    );
+    if (!response.body?.data) throw new Error();
+    return response.body.data;
+  }
+  messages(id: number, page: number): Promise<HistoryPage> {
+    return firstValueFrom(this.http.get<HistoryPage>(threadUrl(id) + '/messages', { params: { page } }));
   }
   media(id: number, page: number): Promise<Page<Attachment>> {
     return firstValueFrom(this.http.get<Page<Attachment>>(threadUrl(id) + '/media', { params: { page } }));

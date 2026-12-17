@@ -160,3 +160,8 @@ app-inbox-attachment + app-inbox-attachment {
     gap: 6px;
   }
 }
+.group small {
+  color: var(--muted);
+  font-size: 0.72rem;
+  margin-right: 5px;
+}

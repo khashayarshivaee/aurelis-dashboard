@@ -92,3 +92,74 @@ for (const width of [390, 1440]) {
     }
   });
 }
+
+for (const width of [390, 820, 1440]) {
+  test('private Inbox notification and REST refresh at ' + width, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 });
+    const realtime = {
+      account_id: 1,
+      channel: 'instagram.inbox.1.active',
+      key: 'local',
+      host: 'localhost',
+      port: 8080,
+      tls: false,
+      lifetime_seconds: 1200,
+    };
+    const meta = { page: 1, has_more: false };
+    const row = {
+      id: 2,
+      contact: { id: 2, name: 'Aurelis test', avatar_available: false },
+      unread_count: 0,
+      activity_at: '2026-01-02T10:00:00Z',
+      last_message: null,
+    };
+    const message = {
+      id: 4,
+      direction: 'incoming',
+      body: 'Incoming example',
+      sent_at: row.activity_at,
+      attachments: [],
+    };
+    let received = false;
+    let syncs = 0;
+    await page.routeWebSocket('ws://localhost:8080/app/**', (socket) => {
+      socket.send(
+        JSON.stringify({
+          event: 'pusher:connection_established',
+          data: JSON.stringify({ socket_id: '11.22', activity_timeout: 60 }),
+        }),
+      );
+      socket.onMessage((raw) => {
+        const packet = JSON.parse(raw.toString());
+        if (packet.event !== 'pusher:subscribe') return;
+        const channel = packet.data.channel;
+        expect(channel).toBe('private-' + realtime.channel);
+        socket.send(JSON.stringify({ channel, event: 'pusher_internal:subscription_succeeded', data: '{}' }));
+        received = true;
+        const update = JSON.stringify({
+          channel,
+          event: 'inbox.changed',
+          data: JSON.stringify({ account_id: 1, type: 'message', event_id: 'abc', conversation_id: 2, message_id: 4 }),
+        });
+        socket.send(update);
+        socket.send(update);
+      });
+    });
+    await page.route('**/api/**', (route) => {
+      const path = new URL(route.request().url()).pathname;
+      if (path.endsWith('/auth/me'))
+        return route.fulfill({ json: { data: { id: 1, name: 'Admin', role: 'administrator' } } });
+      if (path.endsWith('/broadcasting/auth')) return route.fulfill({ json: { auth: 'local:mock' } });
+      if (path.endsWith('/sync-status')) return route.fulfill({ json: { data: { state: 'idle' } } });
+      if (path.endsWith('/conversations')) return route.fulfill({ json: { data: [row], meta, realtime } });
+      if (path.endsWith('/conversations/2')) return route.fulfill({ json: { data: row } });
+      if (path.endsWith('/sync')) syncs++;
+      return route.fulfill({ json: { data: received ? [message] : [], meta } });
+    });
+    await page.goto('/home/instagram/inbox?thread=2&details=0');
+    await expect(page.locator('app-inbox .top i')).toHaveText('Live');
+    await expect(page.locator('article.incoming, article[aria-label=incoming]')).toHaveCount(1);
+    expect(await page.locator('app-inbox .top').evaluate((el) => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+    expect(syncs).toBe(0);
+  });
+}

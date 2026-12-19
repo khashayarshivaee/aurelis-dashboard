@@ -31,6 +31,12 @@ export class InboxPage {
       if (id !== this.state.active()) void this.state.select(id);
     });
   }
+  ionViewWillLeave(): void {
+    this.state.pause();
+  }
+  ionViewWillEnter(): void {
+    this.state.resume();
+  }
   @HostListener('window:resize')
   resize(): void {
     const wide = window.innerWidth >= 1340;

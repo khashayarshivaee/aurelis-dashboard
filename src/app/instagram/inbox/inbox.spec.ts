@@ -512,4 +512,90 @@ describe('Instagram Inbox', () => {
     expect(root.querySelectorAll('article.out')).toHaveLength(1);
     expect(field().value).toBe('');
   });
+  it('coalesces out of order changes and restores summaries without syncing Meta', async () => {
+    await start();
+    await compose();
+    write('Draft stays');
+    const change = { account_id: 1, conversation_id: 1, type: 'message' as const, event_id: 'late' };
+    page.state.invalidate(change);
+    page.state.invalidate({ ...change, event_id: 'earlier' });
+    page.state.invalidate({ ...change, conversation_id: 3 });
+    await new Promise((resolve) => setTimeout(resolve, 240));
+    req('conversations?page=1').flush(
+      packet([
+        { ...row, id: 3, unread_count: 1, activity_at: '2026-02-01T10:00:00Z' },
+        { ...row, unread_count: 4 },
+        second,
+      ]),
+    );
+    await settle();
+    expect(page.state.rows()[0].id).toBe(3);
+    expect(page.state.total()).toBe(2);
+    expect(page.state.active()).toBe(2);
+    expect(field().value).toBe('Draft stays');
+    page.state.unread.set(true);
+    expect(page.state.visible().map((r) => r.id)).toEqual([3, 1]);
+    http.expectNone(inboxRoot + 'sync');
+  });
+  it('recovers missed messages by local ID and preserves older reading position and draft', async () => {
+    await start();
+    await open(2);
+    req('conversations/2/messages?page=1').flush({ ...packet([message], 1, true), eligibility });
+    await settle();
+    await new Promise((resolve) => requestAnimationFrame(resolve));
+    write('Keep me');
+    const history = root.querySelector<HTMLElement>('.history')!;
+    Object.defineProperties(history, { scrollHeight: { value: 950 }, clientHeight: { value: 250 } });
+    history.scrollTop = 100;
+    history.dispatchEvent(new Event('scroll'));
+    page.state.invalidate();
+    await new Promise((resolve) => setTimeout(resolve, 240));
+    req('conversations?page=1').flush(packet([{ ...second, unread_count: 1 }, row]));
+    await settle();
+    req('conversations/2/messages?page=1&after_id=3').flush({
+      ...packet([{ ...message, id: 4, body: 'Live message' }]),
+      eligibility,
+    });
+    await settle();
+    await new Promise((resolve) => requestAnimationFrame(resolve));
+    expect(history.scrollTop).toBe(100);
+    expect(root.querySelector('.jump')?.textContent).toContain('New messages');
+    expect(history.querySelectorAll('article')).toHaveLength(2);
+    expect(field().value).toBe('Keep me');
+    http.expectNone(inboxRoot + 'conversations/2/read');
+    http.expectNone(inboxRoot + 'sync');
+    root.querySelector<HTMLButtonElement>('.jump')!.click();
+    expect(history.scrollTop).toBe(950);
+    req('conversations/2/read').flush({ data: { through_id: 4 } });
+    await settle();
+  });
+  it('preserves selected attachments and pending submissions through recovery', async () => {
+    await start();
+    await compose();
+    const replies = page.state.replies;
+    const file = new File(['photo'], 'sample.jpg', { type: 'image/jpeg' });
+    const create = vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:mock');
+    const revoke = vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => undefined);
+    try {
+      replies.edit(2, '', file);
+      page.state.liveRevision.update((n) => n + 1);
+      await settle();
+      req('conversations/2/messages?page=1').flush({ ...packet([message]), eligibility });
+      await settle();
+      expect(replies.draft(2).file).toBe(file);
+      sendButton().click();
+      page.state.liveRevision.update((n) => n + 1);
+      await settle();
+      req('conversations/2/messages?page=1&after_id=3').flush({ ...packet([]), eligibility });
+      await settle();
+      expect(replies.busy(2)).toBe(true);
+      expect(replies.draft(2).file).toBe(file);
+      sent();
+      await settle();
+      expect(replies.draft(2).file).toBeUndefined();
+    } finally {
+      create.mockRestore();
+      revoke.mockRestore();
+    }
+  });
 });

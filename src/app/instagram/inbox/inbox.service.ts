@@ -57,7 +57,17 @@ export interface Conversation {
   unread_count: number;
   last_message: (Pick<Message, 'id' | 'direction' | 'sent_at'> & { preview: string }) | null;
 }
+export interface LiveConfig {
+  account_id: number;
+  channel: string;
+  key: string;
+  host: string;
+  port: number;
+  tls: boolean;
+  lifetime_seconds: number;
+}
 export interface Page<T> {
+  realtime?: LiveConfig | null;
   data: T[];
   meta: { page: number; per_page: number; has_more: boolean };
 }
@@ -132,8 +142,10 @@ export class InboxService {
     if (!response.body?.data) throw new Error();
     return response.body.data;
   }
-  messages(id: number, page: number): Promise<HistoryPage> {
-    return firstValueFrom(this.http.get<HistoryPage>(threadUrl(id) + '/messages', { params: { page } }));
+  messages(id: number, page: number, after?: number): Promise<HistoryPage> {
+    return firstValueFrom(
+      this.http.get<HistoryPage>(threadUrl(id) + '/messages', { params: after ? { page, after_id: after } : { page } }),
+    );
   }
   media(id: number, page: number): Promise<Page<Attachment>> {
     return firstValueFrom(this.http.get<Page<Attachment>>(threadUrl(id) + '/media', { params: { page } }));

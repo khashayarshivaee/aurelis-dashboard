@@ -6,7 +6,9 @@
     <h1>Inbox</h1>
   </div>
   @if(state.total();as count){<span>{{count}} unread</span>}
-  <small role="status">{{state.progress()}}</small>
+  <small role="status"
+    >{{state.progress()}} <i [class.online]="state.live.status()==='Live'">{{state.live.status()}}</i></small
+  >
   <button (click)="state.check(true)" [disabled]="state.syncBusy()||state.cooling()" aria-label="Sync inbox">
     <ion-icon [icon]="icons.syncOutline" [class.spinning]="state.syncBusy()" /> Sync
   </button>

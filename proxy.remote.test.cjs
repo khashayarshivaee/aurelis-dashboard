@@ -173,6 +173,7 @@ test('Inbox forwards only scoped reads, dashboard read state, replies and sync',
     'conversations/2/contact',
     'conversations/2/media?page=2',
     'conversations/2/messages?page=1',
+    'conversations/2/messages?page=1&after_id=13',
     'conversations/2/avatar',
     'conversations/2/attachments/5',
     'connection',
@@ -185,6 +186,7 @@ test('Inbox forwards only scoped reads, dashboard read state, replies and sync',
     'connection/verify',
     'connection/disconnect',
     'conversations/2/read',
+    'broadcasting/auth',
     'conversations/2/messages',
   ]) {
     assert.equal(send('POST', path), undefined);
@@ -192,6 +194,7 @@ test('Inbox forwards only scoped reads, dashboard read state, replies and sync',
   }
   for (const path of [
     'conversations/2/messages?recipient=1',
+    'broadcasting/auth?token=x',
     'conversations/0/messages',
     'conversations/1/seen',
     'conversations/1/send',
@@ -204,6 +207,8 @@ test('Inbox forwards only scoped reads, dashboard read state, replies and sync',
     'conversations?page=1&page=2',
     'conversations/../3',
     'conversations/2/messages?access_token=x',
+    'conversations/2/messages?after_id=-1',
+    'broadcasting/auth',
   ])
     assert.equal(send('GET', path), false);
 });

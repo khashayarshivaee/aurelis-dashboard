@@ -61,10 +61,27 @@ export class MessageThreadComponent {
   private destroy = inject(DestroyRef);
   private version = 0;
   private page = 0;
+  private pendingLive = false;
+  private catchupTimer?: ReturnType<typeof setTimeout>;
+  private scheduleLive() {
+    if (this.catchupTimer || this.destroy.destroyed) return;
+    this.catchupTimer = setTimeout(() => {
+      this.catchupTimer = undefined;
+      if (!this.destroy.destroyed && this.state.viewing() && !document.hidden) void this.load(false, true);
+    }, 2000);
+  }
   private atBottom = true;
   private lastRead = 0;
   private retryOlder = false;
   constructor() {
+    this.destroy.onDestroy(() => clearTimeout(this.catchupTimer));
+    let observed = this.state.liveRevision();
+    effect(() => {
+      const revision = this.state.liveRevision();
+      if (revision === observed) return;
+      observed = revision;
+      if (revision) untracked(() => void this.load(false, true));
+    });
     effect(() => {
       if (this.replies.submitted()?.id === untracked(() => this.row().id))
         requestAnimationFrame(() => {
@@ -79,7 +96,13 @@ export class MessageThreadComponent {
   retry(): void {
     void this.load(this.retryOlder);
   }
-  async load(older = false): Promise<void> {
+  async load(older = false, live = false): Promise<void> {
+    if (live && this.busy()) {
+      this.pendingLive = true;
+      return;
+    }
+    clearTimeout(this.catchupTimer);
+    this.catchupTimer = undefined;
     const version = ++this.version;
     const id = this.row().id;
     const current = () => !this.destroy.destroyed && version === this.version && this.state.active() === id;
@@ -87,11 +110,18 @@ export class MessageThreadComponent {
     this.busy.set(true);
     this.error.set('');
     try {
-      const response = await this.api.messages(id, page);
+      const after = live ? this.items().reduce((max, row) => Math.max(max, row.id), 0) : 0;
+      const response = await this.api.messages(id, page, after || undefined);
       if (!current()) return;
       const node = this.history().nativeElement;
       const height = node.scrollHeight;
-      const anchor = older ? node.querySelector('article') : null;
+      const anchor = older
+        ? node.querySelector('article')
+        : live && !this.atBottom
+          ? Array.from(node.querySelectorAll('article')).find(
+              (article) => article.getBoundingClientRect().bottom >= node.getBoundingClientRect().top,
+            )
+          : null;
       const before = anchor?.getBoundingClientRect().top;
       const existing = this.items();
       const latest = existing.at(-1)?.id;
@@ -103,12 +133,14 @@ export class MessageThreadComponent {
       );
       if (!older) this.replies.restore(id, response.eligibility, response.replies ?? [], all);
       this.items.set(all);
-      this.page = page;
-      this.more.set(response.meta.has_more);
+      if (!after) {
+        this.page = page;
+        this.more.set(response.meta.has_more);
+      } else if (response.meta.has_more && incoming.length) this.scheduleLive();
       if (!older && !follow && latest !== all.at(-1)?.id) this.waiting.set(true);
       requestAnimationFrame(() => {
         if (!current()) return;
-        if (older) {
+        if (older || (anchor && !follow)) {
           node.scrollTop +=
             anchor && before !== undefined ? anchor.getBoundingClientRect().top - before : node.scrollHeight - height;
         } else if (follow) this.latest();
@@ -119,7 +151,13 @@ export class MessageThreadComponent {
         this.error.set(failure(e));
       }
     } finally {
-      if (current()) this.busy.set(false);
+      if (current()) {
+        this.busy.set(false);
+        if (this.pendingLive) {
+          this.pendingLive = false;
+          this.scheduleLive();
+        }
+      }
     }
   }
   scrolled(): void {
@@ -138,6 +176,13 @@ export class MessageThreadComponent {
     void this.read();
   }
   async read(): Promise<void> {
+    if (
+      document.hidden ||
+      !this.state.viewing() ||
+      !this.atBottom ||
+      getComputedStyle(this.history().nativeElement).visibility === 'hidden'
+    )
+      return;
     const through = this.items().at(-1)?.id;
     if (this.state.active() !== this.row().id || !through || this.lastRead >= through || !this.row().unread_count)
       return;

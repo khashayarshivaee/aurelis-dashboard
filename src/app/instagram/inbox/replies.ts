@@ -49,15 +49,15 @@ export class Replies {
     const owner = this.auth.user()?.id;
     effect(() => {
       const user = this.auth.user();
-      if (!user || user.id !== owner || user.role !== 'administrator') untracked(() => this.clear());
+      if (!user || user.id !== owner || user.role !== 'administrator') untracked(() => this.reset());
     });
     const timer = setInterval(() => this.clock.set(Date.now()), 1000);
     this.destroy.onDestroy(() => {
       clearInterval(timer);
-      this.clear();
+      this.reset();
     });
   }
-  private clear() {
+  reset(): void {
     this.generation = '';
     this.drafts.set({});
     this.windows.set({});
@@ -94,10 +94,10 @@ export class Replies {
   }
   restore(id: number, e: Eligibility | undefined, receipts: Receipt[], messages: Message[]): void {
     if (!e) {
-      this.clear();
+      this.reset();
       return;
     }
-    if (this.generation && this.generation !== e.generation) this.clear();
+    if (this.generation && this.generation !== e.generation) this.reset();
     this.generation = e.generation;
     this.windows.update((rows) => ({ ...rows, [id]: e }));
     this.clock.set(Date.now());
@@ -150,7 +150,7 @@ export class Replies {
       });
       if (!current()) return;
       if (result.connection_changed) {
-        this.clear();
+        this.reset();
         return;
       }
       if (result.client_id !== client_id) throw new Error();
@@ -182,11 +182,11 @@ export class Replies {
     } catch (error) {
       if (!current()) return;
       if (error instanceof HttpErrorResponse && error.status === 401) {
-        this.clear();
+        this.reset();
       } else if (error instanceof HttpErrorResponse && error.status === 409) {
         const eligibility = error.error?.data?.eligibility;
         if (!eligibility || eligibility.generation !== e.generation) {
-          this.clear();
+          this.reset();
           return;
         }
         this.windows.update((rows) => ({ ...rows, [id]: eligibility }));

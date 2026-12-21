@@ -11,7 +11,7 @@ import { inboxRoot, type LiveConfig } from './inbox.service';
 
 export interface Change {
   event_id: string;
-  type: 'read' | 'summary' | 'message';
+  type: 'recovery' | 'read' | 'summary' | 'message';
   account_id: number;
   conversation_id: number;
 }

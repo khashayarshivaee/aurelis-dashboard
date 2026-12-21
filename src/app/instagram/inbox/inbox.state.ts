@@ -2,7 +2,16 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { computed, DestroyRef, inject, Injectable, signal } from '@angular/core';
 
 import { InboxRealtime, type Change } from './inbox-realtime';
-import { InboxService, type LiveConfig, failure, mergeRows, type Conversation, type SyncStatus } from './inbox.service';
+import {
+  InboxService,
+  type LiveConfig,
+  type Counts,
+  type InboxFilter,
+  failure,
+  mergeRows,
+  type Conversation,
+  type SyncStatus,
+} from './inbox.service';
 import { Replies } from './replies';
 
 @Injectable()
@@ -19,8 +28,49 @@ export class InboxState {
   private page = 0;
   private query = '';
   readonly rows = signal<Conversation[]>([]);
-  readonly unread = signal(false);
-  readonly visible = computed(() => this.rows().filter((row) => !this.unread() || row.unread_count > 0));
+  readonly filter = signal<InboxFilter>('all');
+  readonly counts = signal<Counts | null>(null);
+  readonly accepting = signal<number | null>(null);
+  readonly acceptError = signal('');
+  readonly visible = computed(() =>
+    this.rows().filter((row) => {
+      switch (this.filter()) {
+        case 'unread':
+          return row.unread_count > 0;
+        case 'new_requests':
+          return row.new_request;
+        case 'unanswered':
+          return row.unanswered;
+        default:
+          return true;
+      }
+    }),
+  );
+  changeFilter(filter: InboxFilter): void {
+    if (filter === this.filter()) return;
+    this.filter.set(filter);
+    this.backfill = 0;
+    this.rows.set([]);
+    this.more.set(false);
+    void this.load();
+  }
+  async accept(id: number): Promise<void> {
+    if (this.accepting() !== null) return;
+    this.accepting.set(id);
+    this.acceptError.set('');
+    try {
+      const row = await this.api.accept(id);
+      this.localVersion++;
+      const update = (c: Conversation) => (c.id === id ? { ...c, new_request: row.new_request } : c);
+      this.rows.update((rows) => rows.map(update));
+      this.selected.update((c) => (c ? update(c) : null));
+      this.invalidate({ type: 'summary', conversation_id: id });
+    } catch (e) {
+      if (id === this.active()) this.acceptError.set(failure(e));
+    } finally {
+      this.accepting.set(null);
+    }
+  }
   readonly loading = signal(false);
   readonly more = signal(false);
   readonly error = signal('');
@@ -31,11 +81,7 @@ export class InboxState {
   readonly cooling = signal(false);
   readonly progress = signal('');
   readonly revision = signal(0);
-  readonly total = computed(() =>
-    this.more() || this.loading() || this.error() || this.query
-      ? null
-      : this.rows().filter((c) => c.unread_count > 0).length,
-  );
+  readonly total = computed(() => this.counts()?.unread ?? null);
   readonly replies = new Replies((id, message) => {
     this.localVersion++;
     const update = (c: Conversation): Conversation =>
@@ -43,6 +89,8 @@ export class InboxState {
         ? c
         : {
             ...c,
+            new_request: false,
+            unanswered: false,
             activity_at: message.sent_at,
             last_message: {
               id: message.id,
@@ -53,6 +101,7 @@ export class InboxState {
           };
     this.rows.update((rows) => rows.map(update).sort((a, b) => Date.parse(b.activity_at) - Date.parse(a.activity_at)));
     this.selected.update((row) => (row ? update(row) : null));
+    this.invalidate();
   });
   readonly live = inject(InboxRealtime);
   readonly liveRevision = signal(0);
@@ -103,11 +152,11 @@ export class InboxState {
     this.invalidate();
   }
   // Serialize all summary refreshes and coalesce the active thread into a single catch-up.
-  readonly invalidate = (change?: Change): void => {
+  readonly invalidate = (change?: Change | Pick<Change, 'type' | 'conversation_id'>): void => {
     if (!this.viewing() || this.destroy.destroyed) return;
-    if (this.page > 1 && (!change || this.rows().findIndex((r) => r.id === change.conversation_id) >= 25))
-      this.backfill = 2;
-    if (!change || (change.conversation_id === this.active() && change.type !== 'read')) this.threadDirty = true;
+    if (this.page > 1) this.backfill = 2;
+    if (!change || change.type === 'recovery' || (change.conversation_id === this.active() && change.type !== 'read'))
+      this.threadDirty = true;
     if (this.refreshTimer) return;
     if (this.refreshing) {
       this.refreshAgain = true;
@@ -136,7 +185,7 @@ export class InboxState {
     const detail = this.detailVersion;
     const active = this.active();
     try {
-      const result = await this.api.list(page, this.query);
+      const result = await this.api.list(page, this.query, this.filter());
       if (local !== this.localVersion) {
         this.refreshAgain = true;
         return;
@@ -146,7 +195,15 @@ export class InboxState {
         return;
       }
       this.configure(result.realtime);
-      this.rows.set(this.ordered(mergeRows(this.rows(), result.data)));
+      this.counts.set(result.counts ?? null);
+      const start = (page - 1) * result.meta.per_page;
+      const current = this.rows();
+      const tail = result.meta.has_more ? current.slice(start + result.meta.per_page) : [];
+      this.rows.set(this.ordered(mergeRows([...current.slice(0, start), ...tail], result.data)));
+      if (!result.meta.has_more) {
+        this.page = page;
+        this.backfill = 0;
+      }
       if (page === this.page) this.more.set(result.meta.has_more);
       if (page > 1) this.backfill = page < this.page && result.meta.has_more ? page + 1 : 0;
       if (page === 1 && active && detail === this.detailVersion) {
@@ -209,9 +266,10 @@ export class InboxState {
     this.loading.set(true);
     this.error.set('');
     try {
-      const result = await this.api.list(append ? this.page + 1 : 1, this.query);
+      const result = await this.api.list(append ? this.page + 1 : 1, this.query, this.filter());
       if (version !== this.listVersion) return;
       this.configure(result.realtime);
+      this.counts.set(result.counts ?? null);
       this.rows.set(append ? mergeRows(this.rows(), result.data) : result.data);
       this.page = result.meta.page;
       this.more.set(result.meta.has_more);
@@ -224,6 +282,7 @@ export class InboxState {
   async select(id: number | null): Promise<void> {
     const version = ++this.detailVersion;
     this.active.set(id);
+    this.acceptError.set('');
     this.detailError.set('');
     if (this.selected()?.id !== id) this.selected.set(null);
     if (!id) return;
@@ -245,6 +304,7 @@ export class InboxState {
       c.id === id && (c.last_message?.id ?? 0) <= through ? { ...c, unread_count: 0 } : c;
     this.rows.update((rows) => rows.map(update));
     this.selected.update((c) => (c ? update(c) : null));
+    this.invalidate({ type: 'read', conversation_id: id });
   }
   private coolingDown() {
     this.cooling.set(true);

@@ -102,15 +102,48 @@ describe('Instagram Inbox', () => {
     role = 'staff';
     expect(guard()?.toString()).toBe('/home/instagram');
   });
+  it('uses global counts and moves requests locally without discarding the open draft', async () => {
+    await start();
+    await compose();
+    write('Keep draft');
+    const request = { ...second, new_request: true, unanswered: true };
+    page.state.selected.set(request);
+    const filters = root.querySelectorAll<HTMLButtonElement>('.tabs button');
+    expect(filters).toHaveLength(4);
+    filters[2].click();
+    req('conversations?page=1&filter=new_requests').flush({
+      ...packet([request]),
+      counts: { all: 100, unread: 7, new_requests: 5, unanswered: 15 },
+    });
+    await settle();
+    expect(filters[0].textContent).toContain('100');
+    expect(root.textContent).toContain('New contacts with no recorded business reply.');
+    root.querySelector<HTMLButtonElement>('.request button')!.click();
+    const accept = req('conversations/2/accept');
+    expect(accept.request.method).toBe('POST');
+    accept.flush({ data: { ...request, new_request: false } });
+    await settle();
+    expect(root.textContent).toContain('No new requests.');
+    expect(field().value).toBe('Keep draft');
+    expect(page.state.selected()?.unanswered).toBe(true);
+    filters[3].click();
+    req('conversations?page=1&filter=unanswered').flush(null, { status: 500, statusText: 'Unavailable' });
+    await settle();
+    expect(root.querySelector('.list [role=alert]')).toBeTruthy();
+  });
   it('filters unread rows without suggesting a partial total', async () => {
     await start([row, second], true);
     expect(page.state.total()).toBeNull();
-    page.state.unread.set(true);
-    fixture.detectChanges();
+    page.state.changeFilter('unread');
+    req('conversations?page=1&filter=unread').flush(packet([row], 1, true));
+    await settle();
     expect(root.textContent).toContain('Sara Example');
     expect(root.textContent).not.toContain('Amira Sample');
     const more = page.state.load(true);
-    req('conversations?page=2').flush(packet([{ ...row, id: 4 }], 2));
+    req('conversations?page=2&filter=unread').flush({
+      ...packet([{ ...row, id: 4 }], 2),
+      counts: { all: 98, unread: 2, new_requests: 4, unanswered: 5 },
+    });
     await more;
     expect(page.state.total()).toBe(2);
   });
@@ -286,17 +319,17 @@ describe('Instagram Inbox', () => {
     await settle();
     expect(root.textContent).toContain('12 processed · 50 discovered · 2 unchanged');
     expect(root.querySelector<HTMLButtonElement>('[aria-label="Sync inbox"]')!.disabled).toBe(true);
-    page.state.unread.set(true);
+    page.state.filter.set('unread');
     page.state.search('studio');
     vi.advanceTimersByTime(300);
-    req('conversations?page=1&search=studio').flush(packet([]));
+    req('conversations?page=1&search=studio&filter=unread').flush(packet([]));
     await settle();
     vi.advanceTimersByTime(5700);
     req('sync-status').flush({ data: { state: 'partial', processed: 49, discovered: 50, failed: 1 } });
     await settle();
-    req('conversations?page=1&search=studio').flush(packet([row]));
+    req('conversations?page=1&search=studio&filter=unread').flush(packet([row]));
     await settle();
-    expect(page.state.unread()).toBe(true);
+    expect(page.state.filter()).toBe('unread');
     expect(page.state.visible()).toHaveLength(1);
     expect(root.textContent).toContain('1 failed');
     vi.advanceTimersByTime(12000);
@@ -367,6 +400,45 @@ describe('Instagram Inbox', () => {
     });
     return body;
   }
+  it('keeps a thread open when a successful reply clears both classifications', async () => {
+    await start();
+    await compose();
+    const request = { ...second, new_request: true, unanswered: true };
+    page.state.rows.set([request]);
+    page.state.selected.set(request);
+    page.state.filter.set('new_requests');
+    write('Answer');
+    sendButton().click();
+    sent();
+    await settle();
+    expect(page.state.visible()).toHaveLength(0);
+    expect(page.state.selected()?.unanswered).toBe(false);
+    expect(page.state.active()).toBe(2);
+  });
+  it('refreshes an active request removed by another admin without losing the draft', async () => {
+    await start();
+    await compose();
+    write('Draft');
+    const request = { ...second, new_request: true };
+    page.state.rows.set([request]);
+    page.state.selected.set(request);
+    page.state.filter.set('new_requests');
+    page.state.invalidate({ type: 'recovery', conversation_id: 9 });
+    await new Promise((resolve) => setTimeout(resolve, 230));
+    req('conversations?page=1&filter=new_requests').flush({
+      ...packet([]),
+      counts: { all: 20, unread: 3, new_requests: 0, unanswered: 2 },
+    });
+    await settle();
+    req('conversations/2').flush({ data: { ...second, new_request: false } });
+    await settle();
+    req('conversations/2/messages?page=1').flush({ ...packet([]), eligibility });
+    await settle();
+    expect(page.state.visible()).toHaveLength(0);
+    expect(page.state.counts()?.new_requests).toBe(0);
+    expect(field().value).toBe('Draft');
+    expect(page.state.active()).toBe(2);
+  });
   it('explains a closed window and disables both controls', async () => {
     await start();
     await compose(2, false);
@@ -521,19 +593,20 @@ describe('Instagram Inbox', () => {
     page.state.invalidate({ ...change, event_id: 'earlier' });
     page.state.invalidate({ ...change, conversation_id: 3 });
     await new Promise((resolve) => setTimeout(resolve, 240));
-    req('conversations?page=1').flush(
-      packet([
-        { ...row, id: 3, unread_count: 1, activity_at: '2026-02-01T10:00:00Z' },
+    req('conversations?page=1').flush({
+      ...packet([
+        { ...row, id: 3, new_request: true, unread_count: 1, activity_at: '2026-02-01T10:00:00Z' },
         { ...row, unread_count: 4 },
         second,
       ]),
-    );
+      counts: { all: 80, unread: 2, new_requests: 1, unanswered: 2 },
+    });
     await settle();
     expect(page.state.rows()[0].id).toBe(3);
     expect(page.state.total()).toBe(2);
     expect(page.state.active()).toBe(2);
     expect(field().value).toBe('Draft stays');
-    page.state.unread.set(true);
+    page.state.filter.set('unread');
     expect(page.state.visible().map((r) => r.id)).toEqual([3, 1]);
     http.expectNone(inboxRoot + 'sync');
   });

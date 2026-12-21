@@ -10,7 +10,13 @@ for (const width of [390, 820, 1440]) {
       if (path.endsWith('/sync-status'))
         return route.fulfill({ json: { data: { state: 'running', processed: 12, discovered: 50, skipped: 2 } } });
       if (path.endsWith('/conversations'))
-        return route.fulfill({ json: { data: [], meta: { page: 1, has_more: false } } });
+        return route.fulfill({
+          json: {
+            data: [],
+            counts: { all: 0, unread: 0, new_requests: 0, unanswered: 0 },
+            meta: { page: 1, has_more: false },
+          },
+        });
       return route.fulfill({
         json: {
           data: {
@@ -28,6 +34,9 @@ for (const width of [390, 820, 1440]) {
     await page.goto('/home/instagram/inbox');
     await expect(page.getByRole('button', { name: 'Sync inbox' })).toBeDisabled();
     await expect(page.getByText(/12 processed/)).toBeVisible();
+    await page.getByRole('button', { name: /New Requests/ }).click();
+    await expect(page.getByText('No new requests.')).toBeVisible();
+    expect(await page.locator('.filters').evaluate((el) => el.scrollWidth <= el.clientWidth + 1)).toBeTruthy();
     await expect(
       page.locator('app-inbox .top').evaluate((el) => el.scrollWidth <= el.clientWidth + 1),
     ).resolves.toBeTruthy();

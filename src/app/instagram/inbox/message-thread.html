@@ -17,6 +17,15 @@
     <ion-icon [icon]="icons.informationCircleOutline" />
   </button>
 </header>
+@if(row().new_request){
+<div class="request">
+  <span>New Request</span>
+  <button title="Move in AURELIS only" [disabled]="state.accepting()!==null" (click)="state.accept(row().id)">
+    {{state.accepting()===row().id?'Moving…':'Move to Inbox'}}
+  </button>
+  @if(state.acceptError()){<span role="alert">{{state.acceptError()}}</span>}
+</div>
+}
 <div class="history" #history (scroll)="scrolled()" role="region" aria-label="Message history" tabindex="0">
   @if(error()){<button class="more" (click)="retry()">{{error()}} Retry</button>} @else if(more()||busy()){<button
     class="more"

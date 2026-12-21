@@ -11,11 +11,17 @@ import { InboxState } from './inbox.state';
   selector: 'app-conversation-list',
   imports: [AvatarComponent, DatePipe, IonIcon],
   templateUrl: 'conversation-list.html',
-  styleUrl: 'conversation-list.scss',
+  styleUrls: ['conversation-list.scss', 'inbox-filters.scss'],
 })
 export class ConversationListComponent {
   readonly state = inject(InboxState);
   readonly choose = output<number>();
+  readonly filters = [
+    { id: 'all', label: 'All', empty: 'No conversations yet. Sync to check Instagram.' },
+    { id: 'unread', label: 'Unread', empty: 'No unread conversations.' },
+    { id: 'new_requests', label: 'New Requests', empty: 'No new requests.' },
+    { id: 'unanswered', label: 'Unanswered', empty: 'No unanswered conversations.' },
+  ] as const;
   readonly name = customerName;
   readonly searchIcon = searchOutline;
   format(timestamp: string): string {

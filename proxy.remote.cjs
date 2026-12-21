@@ -26,7 +26,7 @@ function inbox(method, url) {
   if (!url.startsWith(root) || url.length > 1500 || url.includes('#')) return false;
   const path = url.slice(root.length);
   if (method === 'POST')
-    return /^(sync|broadcasting\/auth|connection\/(?:connect|verify|disconnect)|conversations\/[1-9]\d{0,15}\/(?:read|messages))$/.test(
+    return /^(sync|broadcasting\/auth|connection\/(?:connect|verify|disconnect)|conversations\/[1-9]\d{0,15}\/(?:read|messages|accept))$/.test(
       path,
     );
   if (method !== 'GET') return false;
@@ -47,6 +47,7 @@ function inbox(method, url) {
         query.getAll(key).length === 1 &&
         ((key === 'page' && /^[1-9]\d{0,4}$/.test(v)) ||
           (match[1]?.endsWith('/messages') && key === 'after_id' && /^[1-9]\d{0,15}$/.test(v)) ||
+          (!match[1] && key === 'filter' && /^(all|unread|new_requests|unanswered)$/.test(v)) ||
           (!match[1] && key === 'search' && /^.{1,100}$/u.test(v))),
     )
   );

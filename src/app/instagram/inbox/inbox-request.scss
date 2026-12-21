@@ -1,0 +1,14 @@
+.request {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  padding: 0 16px;
+  font-size: 0.8rem;
+  background: var(--champagne);
+}
+.request button {
+  min-height: 44px;
+  color: var(--gold);
+  font-weight: 700;
+}

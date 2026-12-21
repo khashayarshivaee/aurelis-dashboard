@@ -42,6 +42,7 @@ export interface HistoryPage extends Page<Message> {
   replies?: Receipt[];
 }
 export interface Message {
+  historical?: boolean;
   id: number;
   direction: 'incoming' | 'outgoing';
   sent_at: string;
@@ -49,7 +50,11 @@ export interface Message {
   body: string | null;
   attachments: Attachment[];
 }
+export type InboxFilter = 'all' | 'unread' | 'new_requests' | 'unanswered';
+export type Counts = Record<InboxFilter, number>;
 export interface Conversation {
+  new_request?: boolean;
+  unanswered?: boolean;
   id: number;
   contact: Contact;
   activity_at: string;
@@ -116,9 +121,14 @@ export class InboxService {
     const response = body ? this.http.post<{ data: T }>(url, body) : this.http.get<{ data: T }>(url);
     return (await firstValueFrom(response)).data;
   }
-  list(page: number, search: string): Promise<Page<Conversation>> {
+  accept(id: number): Promise<Conversation> {
+    return this.one<Conversation>(threadUrl(id) + '/accept', {});
+  }
+  list(page: number, search: string, filter: InboxFilter): Promise<Page<Conversation> & { counts?: Counts }> {
     return firstValueFrom(
-      this.http.get<Page<Conversation>>(inboxRoot + 'conversations', { params: search ? { page, search } : { page } }),
+      this.http.get<Page<Conversation>>(inboxRoot + 'conversations', {
+        params: { page, ...(search ? { search } : {}), ...(filter === 'all' ? {} : { filter }) },
+      }),
     );
   }
   detail(id: number): Promise<Conversation> {

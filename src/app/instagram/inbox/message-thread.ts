@@ -28,7 +28,7 @@ function day(time: number) {
   selector: 'app-message-thread',
   imports: [IonIcon, AvatarComponent, AttachmentComponent, ComposerComponent, DatePipe],
   templateUrl: 'message-thread.html',
-  styleUrl: 'message-thread.scss',
+  styleUrls: ['message-thread.scss', 'inbox-request.scss'],
 })
 export class MessageThreadComponent {
   readonly row = input.required<Conversation>();
@@ -55,7 +55,7 @@ export class MessageThreadComponent {
       }),
   );
   private api = inject(InboxService);
-  private state = inject(InboxState);
+  readonly state = inject(InboxState);
   readonly replies = this.state.replies;
   readonly draft = computed(() => this.replies.draft(this.row().id));
   private destroy = inject(DestroyRef);
@@ -137,7 +137,7 @@ export class MessageThreadComponent {
         this.page = page;
         this.more.set(response.meta.has_more);
       } else if (response.meta.has_more && incoming.length) this.scheduleLive();
-      if (!older && !follow && latest !== all.at(-1)?.id) this.waiting.set(true);
+      if (!older && !follow && latest !== all.at(-1)?.id && !all.at(-1)?.historical) this.waiting.set(true);
       requestAnimationFrame(() => {
         if (!current()) return;
         if (older || (anchor && !follow)) {
@@ -183,7 +183,7 @@ export class MessageThreadComponent {
       getComputedStyle(this.history().nativeElement).visibility === 'hidden'
     )
       return;
-    const through = this.items().at(-1)?.id;
+    const through = this.items().reduce((max, row) => (row.historical ? max : Math.max(max, row.id)), 0);
     if (this.state.active() !== this.row().id || !through || this.lastRead >= through || !this.row().unread_count)
       return;
     this.lastRead = through;

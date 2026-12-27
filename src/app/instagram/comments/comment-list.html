@@ -41,7 +41,7 @@
     <span class="thumb">
       @if ( row.media.thumbnail_url || (row.media.kind !== 'reel' && row.media.kind !== 'video' ? row.media.media_url :
       null) | instagramAsset; as src ) {
-      <img [src]="src" loading="lazy" alt="" (error)="$any($event.target).hidden = true" />
+      <img crossorigin="use-credentials" referrerpolicy="origin" [src]="src" loading="lazy" alt="" (error)="$any($event.target).hidden = true" />
       }
       <ion-icon [icon]="icons.imageOutline"
     /></span>

@@ -5,7 +5,7 @@ import type Echo from 'laravel-echo';
 import { fromEvent, merge } from 'rxjs';
 
 import { AuthService } from '../../auth/auth.service';
-import { sessionActivity } from '../../auth/session.interceptor';
+import { sessionActivity, apiOrigin } from '../../auth/session.interceptor';
 
 import { inboxRoot, type LiveConfig } from './inbox.service';
 
@@ -36,7 +36,12 @@ export class InboxRealtime {
   constructor() {
     effect(() => {
       const user = this.auth.user();
-      if (!user || user.role !== 'administrator' || user.id !== this.owner) untracked(() => this.stop());
+      if (
+        !user ||
+        (user.role !== 'administrator' && !this.config?.channel.startsWith('instagram.comments.')) ||
+        user.id !== this.owner
+      )
+        untracked(() => this.stop());
     });
     sessionActivity.pipe(takeUntilDestroyed()).subscribe((state) => {
       if (state === 'denied') this.stop();
@@ -57,7 +62,7 @@ export class InboxRealtime {
 
   start(config: LiveConfig | null | undefined, refresh: Refresh): void {
     const user = this.auth.user();
-    if (!config || !user || user.role !== 'administrator') {
+    if (!config || !user || (user.role !== 'administrator' && !config.channel.startsWith('instagram.comments.'))) {
       this.stop(refresh);
       return;
     }
@@ -109,6 +114,7 @@ export class InboxRealtime {
   private async connect() {
     const config = this.config;
     if (!config || !navigator.onLine) return;
+    const comments = config.channel.startsWith('instagram.comments.');
     const epoch = ++this.epoch;
     const valid = () => epoch === this.epoch;
     this.status.set(this.delay === 2000 ? 'Connecting' : 'Reconnecting');
@@ -131,7 +137,7 @@ export class InboxRealtime {
             if (!valid() || channelName !== 'private-' + config.channel) return;
             this.http
               .post<{ auth: string }>(
-                inboxRoot + 'broadcasting/auth',
+                (comments ? apiOrigin + '/api/v1/instagram/comments/' : inboxRoot) + 'broadcasting/auth',
                 { socket_id: socketId, channel_name: channelName },
                 { timeout: 10000 },
               )
@@ -157,20 +163,19 @@ export class InboxRealtime {
       });
       socket
         .private(config.channel)
-        .listen('.inbox.changed', (event: Change) => {
+        .listen(comments ? '.comments.changed' : '.inbox.changed', (event: Change) => {
           if (
             !valid() ||
             !event ||
             event.account_id !== config.account_id ||
-            !Number.isSafeInteger(event.conversation_id) ||
-            event.conversation_id < 1 ||
+            (!comments && (!Number.isSafeInteger(event.conversation_id) || event.conversation_id < 1)) ||
             !event.event_id ||
             this.seen.has(event.event_id)
           )
             return;
           this.seen.add(event.event_id);
           if (this.seen.size > 512) this.seen.delete(this.seen.values().next().value!);
-          if (!document.hidden) this.refresh?.(event);
+          if (!document.hidden) this.refresh?.(comments ? undefined : event);
         })
         .subscribed(() => {
           if (!valid()) return;

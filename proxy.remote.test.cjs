@@ -226,3 +226,35 @@ test('Unified Login requires exact paths and protected POST requests', () => {
     assert.equal(proxy.bypass({ method: 'POST', url: url + '?access_token=x', headers }), false);
   }
 });
+
+test('comments routes require exact paths, verbs, parameters and CSRF', () => {
+  const gate = (method, suffix, h = headers) =>
+    proxy.bypass({ method, url: '/api/v1/instagram/comments' + suffix, headers: h });
+  for (const path of ['?page=2&filter=unread&media_id=2', '/2?page=1', '/sync-status'])
+    assert.equal(gate('GET', path), undefined);
+  for (const path of [
+    '/search',
+    '/2/read',
+    '/2/hide',
+    '/2/unhide',
+    '/2/delete',
+    '/2/reply',
+    '/sync',
+    '/broadcasting/auth',
+  ]) {
+    assert.equal(gate('POST', path), undefined);
+    assert.equal(gate('GET', path), false);
+    assert.equal(gate('POST', path, { ...headers, 'x-xsrf-token': '' }), false);
+  }
+  for (const path of [
+    '?search=gold',
+    '?filter=wrong',
+    '?page=1&page=2',
+    '/1?search=test',
+    '?url=evil',
+    '/2/delete',
+    '/0',
+  ])
+    assert.equal(gate('GET', path), false);
+  assert.equal(gate('POST', '/2/pin'), false);
+});

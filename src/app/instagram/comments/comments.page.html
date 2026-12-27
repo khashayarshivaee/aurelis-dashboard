@@ -1,0 +1,35 @@
+@let s = state.snapshot();
+<div class="top">
+  <a routerLink="/home/instagram" aria-label="Back to Instagram" class="icon-button"
+    ><ion-icon [icon]="icons.arrowBackOutline"
+  /></a>
+  <h1>Comments</h1>
+  <small role="status">{{ state.live.status() }}</small>
+  <button class="icon-button" aria-label="Refresh comments" (click)="state.reload()">
+    <ion-icon [icon]="icons.refreshOutline" />
+  </button>
+  @if (state.managing()) {
+  <button
+    class="sync"
+    (click)="state.sync()"
+    [disabled]="s?.sync === 'running' || s?.sync === 'queued'"
+    [title]="state.media() ? 'Sync this post' : 'Sync recent posts'"
+  >
+    <ion-icon [icon]="icons.syncOutline" /> Sync
+  </button>
+  }
+</div>
+@if (s && statuses[s.sync]) {
+<div class="status" role="status">{{ statuses[s.sync] }}</div>
+} @if (state.fault()) {
+<div class="status" role="alert">{{ state.fault() }} <button (click)="state.reload()">Refresh</button></div>
+}
+<section aria-label="Instagram comments" [class.selected]="state.selected()" [class.details]="state.details()">
+  <app-comment-list />
+  <app-comment-thread />
+  @if (state.thread()) {
+  <app-comment-post />
+  } @else {
+  <div class="placeholder"></div>
+  }
+</section>

@@ -1,0 +1,84 @@
+@let thread = state.thread(); @if (state.selected()) {
+<header>
+  <button class="icon-button back" aria-label="Back to comments" (click)="state.back()">
+    <ion-icon [icon]="icons.chevronBackOutline" />
+  </button>
+  <h2>Thread</h2>
+  @if (thread?.data?.unread && state.managing()) {
+  <button (click)="state.read()">Mark as read</button>
+  }
+  <button class="icon-button info" aria-label="Associated post" [disabled]="!thread" (click)="state.details.set(true)">
+    <ion-icon [icon]="icons.informationCircleOutline" />
+  </button>
+</header>
+@if (state.detailFault()) {
+<p role="alert">{{ state.detailFault() }} <button (click)="state.open(state.selected()!)">Retry</button></p>
+} @if (thread) {
+<div class="history" role="region" aria-label="Comment thread" tabindex="0">
+  @for (entry of entries(thread); track entry.id) {
+  <article [class.child]="!$first" [class.own]="entry.business">
+    <div>
+      <strong dir="auto">{{ entry.username || 'Instagram User' }}</strong>
+      @if (entry.business) {
+      <small>Business</small>
+      } @if (entry.hidden) {
+      <small>Hidden</small>
+      }
+    </div>
+    <time>{{ entry.published_at | date: 'medium' }}</time>
+    <p dir="auto">{{ entry.text || 'Comment unavailable' }}</p>
+    <div class="actions">
+      @if (entry.like_count !== null) {
+      <span>{{ entry.like_count }} {{ entry.like_count === 1 ? 'like' : 'likes' }}</span>
+      } @if (state.managing()) { @for (action of entry.actions; track action) { @if (action !== 'reply') {
+      <button [disabled]="state.blocked()" (click)="state.act(entry, action)">{{ action }}</button>
+      } } }
+    </div>
+  </article>
+  } @if (thread.meta.has_more) {
+  <button class="more" [disabled]="state.reading()" (click)="state.open(thread.data.id, thread.meta.page + 1)">
+    Load more replies
+  </button>
+  }
+</div>
+@if (state.feedback()) {
+<p class="notice" role="status">{{ state.feedback() }}</p>
+} @if (thread.review || state.uncertain().has(thread.data.id)) {
+<p class="notice" role="alert">
+  {{ thread.review === 'pending' ? 'Action pending.' : 'Action unconfirmed. Verify on Instagram before taking further
+  action.' }}
+</p>
+} @if (state.managing() && thread.data.actions.includes('reply')) {
+<footer>
+  <label for="public-reply">Public reply on Instagram · {{ thread.data.username || 'Instagram User' }}</label>
+  <div>
+    <textarea
+      id="public-reply"
+      placeholder="Write a public reply…"
+      rows="2"
+      maxlength="2200"
+      [disabled]="state.blocked()"
+      [value]="state.draft()"
+      (input)="state.write($any($event.target).value)"
+    ></textarea>
+    <button
+      [disabled]="state.blocked() || !state.draft().trim()"
+      (click)="state.act(thread.data, 'reply')"
+      aria-label="Post public reply"
+    >
+      <ion-icon [icon]="icons.sendOutline" />
+    </button>
+  </div>
+  @if (state.sending()) {
+  <small role="status">Submitting…</small>
+  }
+</footer>
+} } @else if (state.reading()) {
+<p role="status">Loading thread…</p>
+} } @else {
+<div class="empty">
+  <ion-icon [icon]="icons.chatbubblesOutline" />
+  <h2>Select a comment</h2>
+  <p>Choose a thread to see public replies and post details.</p>
+</div>
+}

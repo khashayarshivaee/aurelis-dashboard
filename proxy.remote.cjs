@@ -21,6 +21,30 @@ const endpoints = new Map([
   ['/api/v1/auth/login', 'POST'],
   ['/api/v1/auth/logout', 'POST'],
 ]);
+function comments(method, url) {
+  const root = '/api/v1/instagram/comments';
+  if (!url.startsWith(root) || url.length > 1500 || url.includes('#')) return false;
+  const path = url.slice(root.length);
+  if (method === 'POST')
+    return /^\/(?:search|sync|broadcasting\/auth|[1-9]\d{0,17}\/(?:reply|read|hide|unhide|delete))$/.test(path);
+  if (method !== 'GET') return false;
+  if (path === '/sync-status') return true;
+  const match = /^(\/[1-9]\d{0,17})?(?:\?([^?]+))?$/.exec(path);
+  if (!match) return false;
+  if (!match[2]) return true;
+  const params = new URLSearchParams(match[2]);
+  return (
+    params.size > 0 &&
+    [...params].every(
+      ([k, v]) =>
+        params.getAll(k).length === 1 &&
+        ((k === 'page' && /^[1-9]\d{0,4}$/.test(v)) ||
+          (!match[1] &&
+            ((k === 'media_id' && /^[1-9]\d{0,17}$/.test(v)) ||
+              (k === 'filter' && /^(all|unread|unanswered|replied|hidden)$/.test(v))))),
+    )
+  );
+}
 function inbox(method, url) {
   const root = '/api/v1/instagram/inbox/';
   if (!url.startsWith(root) || url.length > 1500 || url.includes('#')) return false;
@@ -141,6 +165,7 @@ module.exports = {
         host !== 'localhost:8100' ||
         (endpoints.get(req.url) !== req.method &&
           !studio(req.method, req.url) &&
+          !comments(req.method, req.url) &&
           !inbox(req.method, req.url) &&
           !(['GET', 'HEAD'].includes(req.method) && assetRead(req.url)) &&
           !(req.method === 'GET' && (mediaRead(req.url) || analyticsRead(req.url)))) ||

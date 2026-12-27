@@ -19,6 +19,7 @@
   >
     Publishing Studio
   </button>
+  <button routerLink="/home/instagram/comments" [disabled]="busy()||!account()">Comments</button>
   @if(admin()){
   <button routerLink="/home/instagram/inbox" [disabled]="busy()">Inbox</button>
   } @for(label of unavailable;track label){

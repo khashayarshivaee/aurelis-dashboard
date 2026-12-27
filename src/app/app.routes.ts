@@ -15,6 +15,12 @@ export const routes: Routes = [
     canActivateChild: [authGuard],
     children: [
       {
+        path: 'instagram/comments',
+        title: 'Instagram Comments · AURELIS',
+        data: { heading: 'Instagram' },
+        loadComponent: () => import('./instagram/comments/comments.page').then((m) => m.CommentsPage),
+      },
+      {
         path: 'instagram/inbox',
         title: 'Instagram Inbox · AURELIS',
         data: { heading: 'Instagram' },

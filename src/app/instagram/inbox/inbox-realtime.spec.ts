@@ -79,6 +79,24 @@ describe('Private Inbox connection', () => {
     await vi.waitFor(() => expect(mocks.subscribe).toHaveBeenCalled());
     mocks.subscribe.mock.calls[0][0]();
   }
+  it('allows staff on comments only and reconnects with deduplicated invalidations', async () => {
+    user.set({ id: 7, role: 'staff' });
+    const channel = 'instagram.comments.1.epoch';
+    live.start({ ...config, channel }, refresh);
+    await vi.waitFor(() => expect(mocks.subscribe).toHaveBeenCalled());
+    mocks.subscribe.mock.calls[0][0]();
+    expect(mocks.listen.mock.calls[0][0]).toBe('.comments.changed');
+    const event = { event_id: 'one', account_id: 1, type: 'incoming' };
+    const listener = mocks.listen.mock.calls[0][1];
+    listener(event);
+    listener(event);
+    expect(refresh).toHaveBeenCalledTimes(2);
+    mocks.subscribe.mock.calls[0][0]();
+    expect(refresh).toHaveBeenCalledTimes(3);
+    live.stop(refresh);
+    listener({ ...event, event_id: 'two' });
+    expect(refresh).toHaveBeenCalledTimes(3);
+  });
   it('does not open a disabled or unauthorized socket', async () => {
     live.start(null, refresh);
     user.set({ id: 7, role: 'staff' });

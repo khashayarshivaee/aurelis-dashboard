@@ -1,0 +1,66 @@
+@let s = state.snapshot();
+<div class="tools">
+  <label
+    ><ion-icon [icon]="icons.searchOutline" /><input
+      type="search"
+      #search
+      maxlength="100"
+      placeholder="Search comments or authors"
+      aria-label="Search comments or authors"
+      (input)="state.query(search.value)"
+  /></label>
+  <div class="filters" role="group" aria-label="Comment filters">
+    @for (filter of filters; track filter) {
+    <button [attr.aria-pressed]="state.filter() === filter" (click)="state.choose(filter); list.scrollTop = 0">
+      {{ filter }} @if (s) {
+      <small>{{ s.counts[filter] }}</small>
+      }
+    </button>
+    }
+  </div>
+  @if (state.media()) {
+  <button (click)="state.scope(null)">This post · Show all posts ×</button>
+  }
+</div>
+<div #list class="list" aria-label="Comments" role="region" [attr.aria-busy]="state.loading()">
+  @if (state.loading() && !s) { @for (n of [1, 2, 3, 4]; track n) {
+  <div class="skeleton"></div>
+  } } @if (s) { @for (row of s.data; track row.id) {
+  <button class="row" [attr.aria-current]="state.selected() === row.id ? 'true' : null" (click)="state.open(row.id)">
+    <span class="avatar">{{ (row.username || 'IG').slice(0, 2) }}</span>
+    <span class="copy"
+      ><strong dir="auto">{{ row.username || 'Instagram User' }}</strong>
+      <span dir="auto">{{ row.text || 'Comment unavailable' }}</span>
+      <small
+        ><ion-icon [icon]="icons.chatbubbleOutline" /> {{ row.replies_count }} · {{ relative(row.published_at) }} @if
+        (row.hidden) { · Hidden } @if (row.business) { · Business } @if (row.unread) {
+        <i aria-label="Unread"></i>
+        }</small
+      ></span
+    >
+    <span class="thumb">
+      @if ( row.media.thumbnail_url || (row.media.kind !== 'reel' && row.media.kind !== 'video' ? row.media.media_url :
+      null) | instagramAsset; as src ) {
+      <img [src]="src" loading="lazy" alt="" (error)="$any($event.target).hidden = true" />
+      }
+      <ion-icon [icon]="icons.imageOutline"
+    /></span>
+  </button>
+  } @empty { @if (!state.loading() && !state.fault()) {
+  <p role="status">
+    {{ search.value ? 'No matching comments.' : state.filter() === 'all' ? 'No comments yet.' : 'No ' + state.filter() +
+    ' comments.' }}
+  </p>
+  } } }
+</div>
+@if (s && (s.meta.page > 1 || s.meta.has_more)) {
+<footer>
+  <button [disabled]="s.meta.page === 1 || state.loading()" (click)="state.load(s.meta.page - 1); list.scrollTop = 0">
+    Previous
+  </button>
+  <span>Page {{ s.meta.page }}</span
+  ><button [disabled]="!s.meta.has_more || state.loading()" (click)="state.load(s.meta.page + 1); list.scrollTop = 0">
+    Next
+  </button>
+</footer>
+}

@@ -5,6 +5,7 @@ import {
   closeOutline,
   gridOutline,
   lockClosedOutline,
+  peopleOutline,
   chevronBackOutline,
   chevronForwardOutline,
 } from 'ionicons/icons';
@@ -27,7 +28,13 @@ export class SidebarComponent {
   readonly icons = { closeOutline, gridOutline, lockClosedOutline, chevronBackOutline, chevronForwardOutline };
   private auth = inject(AuthService);
   readonly groups = computed(() => [
-    { title: 'Workspace', items: workspace },
+    {
+      title: 'Workspace',
+      items:
+        this.auth.user()?.role === 'administrator'
+          ? [{ label: 'Customers', icon: peopleOutline, route: '/home/crm/customers' }, ...workspace]
+          : workspace,
+    },
     { title: 'Administration', items: administration(this.auth.user()?.role) },
   ]);
 }

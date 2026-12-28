@@ -30,7 +30,9 @@
     <div class="actions">
       @if (entry.like_count !== null) {
       <span>{{ entry.like_count }} {{ entry.like_count === 1 ? 'like' : 'likes' }}</span>
-      } @if (state.managing()) { @for (action of entry.actions; track action) { @if (action !== 'reply') {
+      } @if (state.managing()) { @if (entry.business === false) {
+      <app-customer-action [source]="{ source_type: 'instagram_comment', source_id: entry.id }" />
+      } @for (action of entry.actions; track action) { @if (action !== 'reply') {
       <button [disabled]="state.blocked()" (click)="state.act(entry, action)">{{ action }}</button>
       } } }
     </div>

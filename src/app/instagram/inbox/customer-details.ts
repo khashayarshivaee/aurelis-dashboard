@@ -2,6 +2,7 @@ import { Component, DestroyRef, effect, inject, input, output, signal, untracked
 import { IonIcon } from '@ionic/angular';
 import { closeOutline } from 'ionicons/icons';
 
+import { CustomerAction } from '../../crm/customer-action';
 import { AttachmentComponent } from './attachment';
 import { AvatarComponent } from './avatar';
 import {
@@ -16,7 +17,7 @@ import { InboxState } from './inbox.state';
 
 @Component({
   selector: 'app-customer-details',
-  imports: [AvatarComponent, AttachmentComponent, IonIcon],
+  imports: [CustomerAction, AvatarComponent, AttachmentComponent, IonIcon],
   templateUrl: 'customer-details.html',
   styleUrl: 'customer-details.scss',
 })

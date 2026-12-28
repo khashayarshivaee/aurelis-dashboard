@@ -21,6 +21,26 @@ const endpoints = new Map([
   ['/api/v1/auth/login', 'POST'],
   ['/api/v1/auth/logout', 'POST'],
 ]);
+function crm(method, url) {
+  const root = '/api/v1/crm/customers';
+  if (!url.startsWith(root) || url.length > 128) return false;
+  const path = url.slice(root.length);
+  if (method === 'POST') return path === '' || /^\/(?:search|[1-9]\d{0,17}\/(?:archive|restore|sources))$/.test(path);
+  if (method === 'PATCH') return /^\/[1-9]\d{0,17}$/.test(path);
+  if (method !== 'GET') return false;
+  if (path === '' || /^\/[1-9]\d{0,17}$/.test(path)) return true;
+  if (!/^\?[a-z0-9_=&]+$/.test(path)) return false;
+  const params = new URLSearchParams(path.slice(1));
+  const rules = new Map([
+    ['status', /^(active|archived|all)$/],
+    ['page', /^(?:[1-9]\d{0,3}|10000)$/],
+    ['per_page', /^(?:[1-9]\d?|100)$/],
+  ]);
+  return (
+    params.size > 0 &&
+    [...params].every(([key, value]) => params.getAll(key).length === 1 && rules.get(key)?.test(value))
+  );
+}
 function comments(method, url) {
   const root = '/api/v1/instagram/comments';
   if (!url.startsWith(root) || url.length > 1500 || url.includes('#')) return false;
@@ -164,6 +184,7 @@ module.exports = {
       if (
         host !== 'localhost:8100' ||
         (endpoints.get(req.url) !== req.method &&
+          !crm(req.method, req.url) &&
           !studio(req.method, req.url) &&
           !comments(req.method, req.url) &&
           !inbox(req.method, req.url) &&
@@ -171,7 +192,7 @@ module.exports = {
           !(req.method === 'GET' && (mediaRead(req.url) || analyticsRead(req.url)))) ||
         !referer?.startsWith(local + '/') ||
         (origin && origin !== local) ||
-        (req.method === 'POST' && (origin !== local || !req.headers['x-xsrf-token']))
+        (['POST', 'PATCH'].includes(req.method) && (origin !== local || !req.headers['x-xsrf-token']))
       ) {
         return false;
       }

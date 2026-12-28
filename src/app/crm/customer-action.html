@@ -1,0 +1,78 @@
+@if (auth.user()?.role === 'administrator') {
+<button class="trigger" [class.new]="!source() && !customer()" (click)="open()" aria-haspopup="dialog">
+  @if (!source()) { <ion-icon [icon]="customer() ? icons.createOutline : icons.addOutline" /> } {{ source() ? 'Add to
+  CRM' : customer() ? 'Edit' : 'New customer' }}
+</button>
+<dialog #modal aria-label="Customer management" (cancel)="$event.preventDefault(); close()">
+  <header>
+    <h2>
+      {{ step() === 'pick' ? 'Link Existing Customer' : step() === 'profile' ? (customer() ? 'Edit customer' : 'New
+      customer') : 'Add to CRM' }}
+    </h2>
+    <button class="icon-button" aria-label="Close" [disabled]="busy()" (click)="close()">
+      <ion-icon [icon]="icons.closeOutline" />
+    </button>
+  </header>
+  @if (source(); as social) {
+  <p class="source">{{ labels[social.source_type] }}</p>
+  } @switch (step()) { @case ('choice') {
+  <button class="choice" (click)="go('profile')">
+    <ion-icon [icon]="icons.personAddOutline" />Create New Customer
+  </button>
+  <button class="choice" (click)="go('pick')"><ion-icon [icon]="icons.peopleOutline" />Link Existing Customer</button>
+  } @case ('pick') {
+  <app-customer-list [picker]="true" (choose)="choose($event)" />
+  } @case ('confirm') {
+  <p>Link this Instagram source to <strong dir="auto">{{ selected()?.display_name }}</strong>?</p>
+  <button class="primary" [disabled]="busy()" (click)="link()">Confirm link</button>
+  } @case ('done') {
+  <p role="status">{{ message() }} <strong dir="auto">{{ selected()?.display_name }}</strong></p>
+  <button class="primary" (click)="close()">Done</button>
+  } @case ('profile') {
+  <form [formGroup]="form" (ngSubmit)="save()" autocomplete="off">
+    <fieldset [disabled]="busy()">
+      <label class="full"
+        >Display name<input formControlName="display_name" maxlength="150" required /> @if
+        (form.controls.display_name.touched && form.controls.display_name.invalid) {
+        <small>Enter a valid name.</small> }
+      </label>
+      <label
+        >Phone<input type="tel" formControlName="phone" placeholder="+971…" maxlength="16" /> @if
+        (form.controls.phone.touched && form.controls.phone.invalid) { <small>Use + and 8–15 digits.</small> }
+      </label>
+      <label
+        >Email<input type="email" formControlName="email" maxlength="254" /> @if (form.controls.email.touched &&
+        form.controls.email.invalid) { <small>Enter a valid email address.</small> }
+      </label>
+      <label
+        >Country<input formControlName="country" maxlength="2" placeholder="AE" /> @if (form.controls.country.touched &&
+        form.controls.country.invalid) { <small>Use a two-letter code.</small> }
+      </label>
+      <label
+        >Preferred language<input formControlName="preferred_language" maxlength="35" placeholder="en-GB" /> @if
+        (form.controls.preferred_language.touched && form.controls.preferred_language.invalid) {
+        <small>Use a language code, such as en.</small> }
+      </label>
+      @if (!customer() && !source()) {
+      <label class="full"
+        >Creation source<select formControlName="creation_source">
+          @for (key of manual; track key) {
+          <option [value]="key">{{ labels[key] }}</option>
+          }
+        </select></label
+      >
+      }
+    </fieldset>
+    <button type="submit" class="primary" [disabled]="busy()">
+      {{ customer() ? 'Save changes' : 'Create customer' }}
+    </button>
+  </form>
+  } } @if (busy()) {
+  <p role="status">Saving…</p>
+  } @if (error()) {
+  <p role="alert">{{ error() }}</p>
+  } @if (source() && step() !== 'choice' && step() !== 'done') {
+  <button class="back" [disabled]="busy()" (click)="go(step() === 'confirm' ? 'pick' : 'choice')">Back</button>
+  }
+</dialog>
+}

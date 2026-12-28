@@ -3,6 +3,7 @@ import { provideHttpClientTesting, HttpTestingController } from '@angular/common
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 
+import { customersUrl } from '../../crm/customer.service';
 import { AuthService } from '../../auth/auth.service';
 
 import { CommentsPage } from './comments.page';
@@ -81,12 +82,34 @@ describe('Instagram Comments', () => {
     start();
     expect(host.textContent).toContain('50');
     expect(host.querySelectorAll('article')).toHaveLength(2);
+    expect(host.querySelectorAll('app-customer-action .trigger')).toHaveLength(1);
+    expect(host.querySelector('article.own app-customer-action')).toBeNull();
     expect(host.querySelector('article.own')?.textContent).toContain('Business');
     expect(host.querySelector('article b')).toBeNull();
     expect(host.querySelector('img')).toBeNull();
     expect(host.textContent).toContain('Public reply on Instagram');
     host.querySelector<HTMLButtonElement>('.back')!.click();
     expect(fixture.componentInstance.state.selected()).toBeNull();
+  });
+  it('creates a customer only after explicit confirmation with the local comment ID', () => {
+    start();
+    const modal = host.querySelector<HTMLDialogElement>('app-customer-action dialog')!;
+    modal.showModal = vi.fn();
+    host.querySelector<HTMLButtonElement>('app-customer-action .trigger')!.click();
+    fixture.detectChanges();
+    expect(modal.textContent).toContain('Link Existing Customer');
+    modal.querySelector<HTMLButtonElement>('.choice')!.click();
+    fixture.detectChanges();
+    http.expectNone(customersUrl);
+    const name = modal.querySelector<HTMLInputElement>('input')!;
+    name.value = 'New Customer';
+    name.dispatchEvent(new Event('input'));
+    modal.querySelector('form')!.dispatchEvent(new Event('submit'));
+    const request = http.expectOne({ method: 'POST', url: customersUrl });
+    expect(request.request.body.source).toEqual({ source_type: 'instagram_comment', source_id: root.id });
+    request.flush({ data: { id: 12, display_name: 'New Customer' } });
+    fixture.detectChanges();
+    expect(modal.textContent).toContain('Customer linked');
   });
   it('debounces search and keeps filters through pagination', () => {
     vi.useFakeTimers();
@@ -158,6 +181,7 @@ describe('Instagram Comments', () => {
   it('keeps staff read only', () => {
     role = 'staff';
     start();
+    expect(host.querySelector('app-customer-action')).toBeNull();
     expect(host.querySelector('textarea')).toBeNull();
     expect(host.querySelector('.sync')).toBeNull();
     expect(host.querySelector('.actions button')).toBeNull();

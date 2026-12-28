@@ -1,0 +1,81 @@
+<header>
+  <h1>Customers</h1>
+  <app-customer-action (saved)="saved($event)" />
+</header>
+<div class="directory" [class.viewing]="selected() !== null">
+  <app-customer-list [selected]="selected()" (loaded)="loaded($event)" (choose)="select($event.id)" />
+  <section aria-label="Customer profile" class="profile">
+    <button class="back" (click)="select(null)"><ion-icon [icon]="icons.arrowBackOutline" />Back to customers</button>
+    @if (customer(); as c) {
+    <div class="heading">
+      <span class="eyebrow">Customer profile</span>
+      @if (!c.archived_at) { <app-customer-action [customer]="c" (saved)="saved($event)" /> }
+    </div>
+    <h2 dir="auto">{{ c.display_name }}</h2>
+    <p class="origin">{{ labels[c.creation_source] }} · {{ c.created_at | date:'d MMM y' }}</p>
+    @if (c.archived_at) {
+    <p class="archived">Archived {{ c.archived_at | date:'d MMM y' }}</p>
+    }
+    <dl>
+      <div>
+        <dt>Phone</dt>
+        <dd dir="ltr">{{ c.phone || '—' }}</dd>
+      </div>
+      <div>
+        <dt>Email</dt>
+        <dd dir="auto">{{ c.email || '—' }}</dd>
+      </div>
+      <div>
+        <dt>Country</dt>
+        <dd>{{ c.country || '—' }}</dd>
+      </div>
+      <div>
+        <dt>Preferred language</dt>
+        <dd>{{ c.preferred_language || '—' }}</dd>
+      </div>
+    </dl>
+    <h3>Linked sources</h3>
+    @for (source of c.sources; track source.source_type + source.source_id) {
+    <div class="source">
+      <ion-icon [icon]="icons.logoInstagram" />{{ labels[source.source_type] }}
+      <time>{{ source.created_at | date:'d MMM y' }}</time>
+    </div>
+    } @empty {
+    <p>No linked sources.</p>
+    }
+    <button class="archive" (click)="archiveError.set(''); confirmation.showModal()">
+      {{ c.archived_at ? 'Restore' : 'Archive' }} customer
+    </button>
+    <dialog
+      #confirmation
+      [attr.aria-label]="c.archived_at ? 'Restore customer' : 'Archive customer'"
+      (cancel)="saving() && $event.preventDefault()"
+    >
+      <h2>{{ c.archived_at ? 'Restore' : 'Archive' }} customer?</h2>
+      <p>
+        <strong dir="auto">{{ c.display_name }}</strong> will move to the {{ c.archived_at ? 'active' : 'archived' }}
+        directory. @if (!c.archived_at) { Their profile and links will be retained. Restore the customer to edit their
+        details. }
+      </p>
+      @if (archiveError()) {
+      <p role="alert">{{ archiveError() }}</p>
+      }
+      <div class="buttons">
+        <button [disabled]="saving()" (click)="confirmation.close()">Cancel</button>
+        <button class="primary" [disabled]="saving()" (click)="changeArchive(confirmation,c)">
+          {{ saving() ? 'Saving…' : c.archived_at ? 'Confirm restore' : 'Confirm archive' }}
+        </button>
+      </div>
+    </dialog>
+    } @else if (fault()) {
+    <p role="alert">{{ fault() }} <button (click)="select(selected())">Retry</button></p>
+    } @else if (selected()) {
+    <p role="status">Loading customer…</p>
+    } @else {
+    <div class="empty">
+      <ion-icon [icon]="icons.peopleOutline" />
+      <h2>Select a customer</h2>
+    </div>
+    }
+  </section>
+</div>

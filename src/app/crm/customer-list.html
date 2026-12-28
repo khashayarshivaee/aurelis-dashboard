@@ -1,0 +1,61 @@
+<div class="tools">
+  <label>
+    <ion-icon [icon]="icons.searchOutline" />
+    <input
+      type="search"
+      aria-label="Search customers"
+      placeholder="Search by name"
+      maxlength="150"
+      autocomplete="off"
+      [value]="query()"
+      (input)="search($any($event.target).value)"
+    />
+  </label>
+  @if (!picker()) {
+  <div class="filter" role="group" aria-label="Customer status">
+    <button [attr.aria-pressed]="status() === 'active'" (click)="status.set('active'); load(1)">Active</button>
+    <button [attr.aria-pressed]="status() === 'archived'" (click)="status.set('archived'); load(1)">Archived</button>
+  </div>
+  }
+</div>
+@if (result(); as list) {
+<div class="titles"><span>Customer</span><span>Source</span><span>Created</span></div>
+<div class="rows">
+  @for (customer of list.data; track customer.id) {
+  <button class="row" [attr.aria-current]="selected() === customer.id ? 'true' : null" (click)="choose.emit(customer)">
+    <span class="identity"
+      ><span class="initials" aria-hidden="true">{{ initials(customer.display_name) }}</span>
+      <strong dir="auto">{{ customer.display_name }}</strong>
+    </span>
+    <span class="badge">{{ labels[customer.creation_source] }}</span>
+    <time>{{ customer.created_at | date:'d MMM y' }}</time>
+    <ion-icon [icon]="icons.chevronForwardOutline" />
+  </button>
+  } @empty {
+  <p role="status">
+    {{ query().trim() ? 'No matching customers.' : status() === 'archived' ? 'No archived customers.' : 'No customers
+    yet.' }}
+  </p>
+  }
+</div>
+<footer>
+  <span>{{ list.meta.total }} {{ list.meta.total === 1 ? 'customer' : 'customers' }}</span>
+  @if (list.meta.total > list.meta.per_page || list.meta.page > 1) {
+  <button aria-label="Previous page" [disabled]="list.meta.page === 1" (click)="load(list.meta.page - 1)">
+    <ion-icon [icon]="icons.chevronBackOutline" />
+  </button>
+  <span>Page {{ list.meta.page }}</span>
+  <button
+    aria-label="Next page"
+    [disabled]="list.meta.page * list.meta.per_page >= list.meta.total"
+    (click)="load(list.meta.page + 1)"
+  >
+    <ion-icon [icon]="icons.chevronForwardOutline" />
+  </button>
+  }
+</footer>
+} @else if (fault()) {
+<p role="alert">{{ fault() }} <button (click)="load()">Retry</button></p>
+} @else {
+<p role="status">Loading customers…</p>
+}

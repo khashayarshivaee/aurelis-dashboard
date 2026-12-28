@@ -1,0 +1,130 @@
+:host {
+  display: inline-block;
+}
+.trigger,
+.choice,
+header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.trigger,
+.back {
+  font-size: 0.84rem;
+  font-weight: 650;
+  min-height: 42px;
+  color: var(--gold);
+}
+.trigger.new,
+.primary {
+  background: var(--ion-text-color);
+  color: var(--paper);
+  border-radius: 8px;
+  padding: 0 18px;
+  font-size: 0.88rem;
+  letter-spacing: 0;
+}
+.trigger.new:hover,
+.primary:hover {
+  background: #463e32;
+}
+.trigger ion-icon {
+  font-size: 20px;
+}
+dialog {
+  width: min(540px, 94vw);
+  max-height: 90dvh;
+  border: 1px solid var(--rule);
+  border-radius: var(--panel-radius);
+  background: var(--paper);
+  color: var(--ion-text-color);
+  padding: clamp(18px, 4vw, 32px);
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+dialog::backdrop {
+  background: #24201766;
+}
+header {
+  justify-content: space-between;
+  margin-bottom: 16px;
+}
+h2 {
+  font: 500 2rem/1.1 var(--display);
+  margin: 0;
+}
+.source {
+  color: var(--gold);
+  font-size: 0.9rem;
+}
+.choice {
+  border: 1px solid var(--rule);
+  padding: 18px;
+  border-radius: 8px;
+  width: 100%;
+  margin-top: 12px;
+  font-weight: 600;
+}
+.choice:hover {
+  background: var(--champagne);
+}
+.choice ion-icon {
+  color: var(--gold);
+  font-size: 22px;
+}
+fieldset {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+.full {
+  grid-column: 1/-1;
+}
+label {
+  display: grid;
+  gap: 7px;
+  font-size: 0.83rem;
+  font-weight: 600;
+  align-content: start;
+}
+input,
+select {
+  width: 100%;
+  min-width: 0;
+  height: 44px;
+  border: 1px solid var(--rule);
+  border-radius: 7px;
+  padding: 0 11px;
+  background: var(--paper);
+  color: inherit;
+  font-size: 1rem;
+  font-weight: 400;
+}
+small,
+[role='alert'] {
+  color: #963d30;
+  font-size: 0.85rem;
+}
+.primary {
+  margin-top: 22px;
+  min-height: 46px;
+}
+.back {
+  margin-top: 10px;
+}
+@media (max-width: 540px) {
+  fieldset {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+  .trigger.new {
+    padding: 0 12px;
+  }
+  h2 {
+    font-size: 1.75rem;
+  }
+}

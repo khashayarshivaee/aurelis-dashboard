@@ -12,6 +12,7 @@ import {
 import { BehaviorSubject } from 'rxjs';
 
 import { inboxGuard } from '../../auth/auth.guards';
+import { customersUrl } from '../../crm/customer.service';
 import { AuthService } from '../../auth/auth.service';
 import { sessionInterceptor } from '../../auth/session.interceptor';
 
@@ -350,6 +351,38 @@ describe('Instagram Inbox', () => {
     expect(page.state.syncBusy()).toBe(false);
     expect(page.state.progress()).toContain('Settings');
   });
+  it('links the local contact rather than the conversation through an explicit customer choice', async () => {
+    const conversation = { ...row, contact: { ...contact, id: 74 } };
+    await start([conversation]);
+    query.next(convertToParamMap({ thread: '1', details: '1' }));
+    req('conversations/1').flush({ data: conversation });
+    await settle();
+    req('conversations/1/messages?page=1').flush(packet([]));
+    req('conversations/1/contact').flush({ data: conversation.contact });
+    req('conversations/1/media?page=1').flush(packet([]));
+    await settle();
+    const modal = root.querySelector<HTMLDialogElement>('app-customer-action dialog')!;
+    modal.showModal = vi.fn();
+    root.querySelector<HTMLButtonElement>('app-customer-action .trigger')!.click();
+    fixture.detectChanges();
+    modal.querySelectorAll<HTMLButtonElement>('.choice')[1].click();
+    fixture.detectChanges();
+    const customer = { id: 8, display_name: 'Customer', creation_source: 'manual', created_at: '2026-03-01' };
+    http.expectOne(customersUrl + '?status=active&page=1&per_page=12').flush({
+      data: [customer],
+      meta: { total: 1, page: 1, per_page: 12 },
+    });
+    fixture.detectChanges();
+    modal.querySelector<HTMLButtonElement>('.row')!.click();
+    fixture.detectChanges();
+    http.expectNone(customersUrl + '/8/sources');
+    modal.querySelector<HTMLButtonElement>('.primary')!.click();
+    const link = http.expectOne({ method: 'POST', url: customersUrl + '/8/sources' });
+    expect(link.request.body).toEqual({ source_type: 'instagram_contact', source_id: 74 });
+    link.flush({ data: customer });
+    fixture.detectChanges();
+    expect(modal.textContent).toContain('Instagram source linked');
+  });
   it('scopes a customer details sync to the selected local conversation', async () => {
     await start();
     await open(2, true);
@@ -357,6 +390,7 @@ describe('Instagram Inbox', () => {
     req('conversations/2/contact').flush({ data: second.contact });
     req('conversations/2/media?page=1').flush(packet([]));
     await settle();
+    expect(root.querySelector('app-customer-details .trigger')?.textContent).toContain('Add to CRM');
     const button = Array.from(root.querySelectorAll('app-customer-details button')).find(
       (b) => b.textContent?.trim() === 'Sync conversation',
     ) as HTMLButtonElement;

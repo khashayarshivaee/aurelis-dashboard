@@ -258,3 +258,51 @@ test('comments routes require exact paths, verbs, parameters and CSRF', () => {
     assert.equal(gate('GET', path), false);
   assert.equal(gate('POST', '/2/pin'), false);
 });
+
+test('CRM proxy allows only the customer contract and protects both write methods', () => {
+  const root = '/api/v1/crm/customers';
+  const check = (method, path, changes = {}) =>
+    proxy.bypass({ method, url: root + path, headers: { ...headers, ...changes } });
+  for (const path of ['', '/1', '?status=active&page=1&per_page=12', '?status=archived']) {
+    assert.equal(check('GET', path), undefined);
+  }
+  for (const path of [
+    '?q=test',
+    '?page=1&page=2',
+    '?page=0',
+    '?per_page=101',
+    '/0',
+    '/1?email=x',
+    '/1/../2',
+    '/search',
+    '/1/sources',
+    '/1%2Farchive',
+    '/1/',
+  ]) {
+    assert.equal(check('GET', path), false);
+  }
+  for (const [method, path] of [
+    ['POST', ''],
+    ['POST', '/search'],
+    ['POST', '/2/archive'],
+    ['POST', '/2/restore'],
+    ['POST', '/2/sources'],
+    ['PATCH', '/2'],
+  ]) {
+    assert.equal(check(method, path), undefined);
+    assert.equal(check(method, path, { origin: undefined }), false);
+    assert.equal(check(method, path, { origin: 'https://other.invalid' }), false);
+    assert.equal(check(method, path, { 'x-xsrf-token': undefined }), false);
+    assert.equal(check(method, path + '?q=test'), false);
+  }
+  for (const [method, path] of [
+    ['PATCH', ''],
+    ['PATCH', '/search'],
+    ['POST', '/1'],
+    ['POST', '/2/delete'],
+    ['DELETE', '/1'],
+    ['GET', '/1#test'],
+  ]) {
+    assert.equal(check(method, path), false);
+  }
+});

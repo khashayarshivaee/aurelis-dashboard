@@ -1,6 +1,6 @@
 import type { Routes } from '@angular/router';
 
-import { authGuard, guestGuard, inboxGuard } from './auth/auth.guards';
+import { authGuard, crmGuard, guestGuard, inboxGuard } from './auth/auth.guards';
 
 export const routes: Routes = [
   {
@@ -14,6 +14,13 @@ export const routes: Routes = [
     loadComponent: () => import('./layout/shell.component').then((m) => m.ShellComponent),
     canActivateChild: [authGuard],
     children: [
+      {
+        path: 'crm/customers',
+        title: 'Customers · AURELIS',
+        data: { heading: 'CRM' },
+        canActivate: [crmGuard],
+        loadComponent: () => import('./crm/customers.page').then((m) => m.CustomersPage),
+      },
       {
         path: 'instagram/comments',
         title: 'Instagram Comments · AURELIS',

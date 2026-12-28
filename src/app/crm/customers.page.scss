@@ -1,0 +1,162 @@
+:host {
+  display: block;
+}
+header,
+.heading,
+.source,
+.back,
+.buttons {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+header,
+.heading {
+  justify-content: space-between;
+}
+header {
+  margin-bottom: 26px;
+}
+h1 {
+  margin: 0;
+}
+.directory {
+  display: grid;
+  grid-template-columns: minmax(0, 1.77fr) minmax(330px, 1fr);
+  gap: 24px;
+  align-items: start;
+}
+.profile {
+  background: var(--paper);
+  border: 1px solid var(--rule);
+  border-radius: var(--panel-radius);
+  padding: clamp(20px, 2.2vw, 34px);
+  overflow-wrap: anywhere;
+}
+.eyebrow {
+  color: var(--gold);
+  font-size: 0.72rem;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+  font-weight: 700;
+}
+h2 {
+  font: 500 2.3rem/1.1 var(--display);
+  margin: 14px 0 6px;
+}
+p,
+time,
+dt {
+  color: var(--muted);
+  font-size: 0.87rem;
+  line-height: 1.6;
+}
+.origin {
+  margin: 0;
+}
+.archived {
+  color: var(--gold);
+}
+dl {
+  margin: 26px 0;
+  border-block: 1px solid var(--rule);
+  padding: 9px 0;
+}
+dl div {
+  padding: 12px 0;
+}
+dd {
+  margin: 4px 0 0;
+  font-size: 0.98rem;
+  font-weight: 550;
+}
+h3 {
+  font: 600 1.55rem var(--display);
+  margin: 0 0 16px;
+}
+.source {
+  font-size: 0.85rem;
+  margin-bottom: 12px;
+}
+.source ion-icon {
+  font-size: 20px;
+  color: var(--gold);
+}
+time {
+  margin-left: auto;
+  font-size: 0.78rem;
+}
+.archive,
+.back,
+p button {
+  color: var(--gold);
+  font-size: 0.88rem;
+  font-weight: 650;
+  min-height: 44px;
+}
+.archive {
+  margin-top: 24px;
+  border-top: 1px solid var(--rule);
+  padding-top: 18px;
+  text-align: left;
+  width: 100%;
+}
+.back {
+  display: none;
+}
+.empty {
+  padding-block: 80px;
+  text-align: center;
+}
+.empty ion-icon {
+  font-size: 36px;
+  color: var(--gold);
+}
+dialog {
+  width: min(440px, 92vw);
+  border: 1px solid var(--rule);
+  border-radius: var(--panel-radius);
+  background: var(--paper);
+  color: inherit;
+  padding: 26px;
+}
+dialog::backdrop {
+  background: #24201766;
+}
+.buttons {
+  justify-content: flex-end;
+  margin-top: 24px;
+  gap: 24px;
+}
+.primary {
+  width: auto;
+  padding: 0 16px;
+  border-radius: 8px;
+  min-height: 44px;
+  font-size: 0.85rem;
+  letter-spacing: 0;
+}
+@media (max-width: 1099px) {
+  .directory {
+    display: block;
+  }
+  .profile,
+  .viewing app-customer-list {
+    display: none;
+  }
+  .viewing .profile {
+    display: block;
+  }
+  .back {
+    display: flex;
+    margin-bottom: 12px;
+  }
+}
+@media (max-width: 500px) {
+  h1 {
+    font-size: 2.2rem;
+  }
+  header {
+    margin-bottom: 18px;
+  }
+}

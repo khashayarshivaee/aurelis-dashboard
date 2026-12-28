@@ -7,6 +7,8 @@
   <h2 dir="auto">{{name(c)}}</h2>
   @if(c.username){<span>{{'@'+c.username}}</span>} @if(profileError()){
   <p>Profile unavailable</p>
+  } @if (row().contact.id > 0) {
+  <div><app-customer-action [source]="{ source_type: 'instagram_contact', source_id: row().contact.id }" /></div>
   }
 </header>
 <section aria-label="Shared media">

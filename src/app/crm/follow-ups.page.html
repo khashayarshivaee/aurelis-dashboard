@@ -1,0 +1,75 @@
+<header>
+  <h1>Follow-ups</h1>
+  <span><ion-icon [icon]="icons.timeOutline" />Dubai time · UTC+4</span>
+</header>
+<div class="counters" role="group" aria-label="Follow-up views">
+  @for (key of views; track key) {
+  <button [attr.aria-pressed]="view() === key" (click)="view.set(key); refresh()">
+    {{ key | titlecase }} <strong>{{ counts()?.[key] ?? '—' }}</strong>
+  </button>
+  }
+</div>
+@if (countError()) {
+<p role="alert">{{ countError() }} <button (click)="refresh()">Retry</button></p>
+}
+<section aria-label="Follow-up directory">
+  <form (submit)="$event.preventDefault(); apply()" autocomplete="off">
+    <button type="button" class="customer" (click)="picking.set(true); picker.showModal()">
+      {{ customer()?.display_name || 'All customers' }}
+    </button>
+    <app-lead-assignee [filter]="true" [selected]="assignee()" (changed)="assignee.set($event)" />
+    <input
+      aria-label="Lead ID"
+      inputmode="numeric"
+      placeholder="Lead ID"
+      maxlength="16"
+      [value]="leadId()"
+      (input)="leadId.set($any($event.target).value)"
+    />
+    <button type="submit" class="primary">Apply filters</button>
+    <button type="button" (click)="reset()">Clear</button>
+  </form>
+  @if (fault()) {
+  <p role="alert">{{ fault() }} <button (click)="refresh()">Retry</button></p>
+  } @else if (result(); as list) { @for (row of list.data; track row.id) { @if ('crm_lead_id' in row) {
+  <button class="row" (click)="editor().openId(row.crm_lead_id)">
+    <strong>Lead #{{ row.crm_lead_id }}</strong>
+    <span>Completed {{ row.created_at | date:'d MMM y, HH:mm':'+0400' }}</span>
+    <span>Administrator #{{ row.administrator_id }}</span>
+    <span>{{ row.previous_schedule | date:'d MMM y, HH:mm':'+0400' }}</span>
+    <ion-icon [icon]="icons.chevronForwardOutline" />
+  </button>
+  } @else {
+  <button class="row" (click)="editor().openId(row.id)">
+    <span><strong dir="auto">{{ row.title }}</strong><small dir="auto">{{ row.customer.display_name }}</small></span>
+    <span>{{ row.assignee.display_name }}</span>
+    <span class="badge">{{ stages[row.status] }}</span>
+    <time>{{ row.next_follow_up_at | date:'d MMM y, HH:mm':'+0400' }}</time>
+    <ion-icon [icon]="icons.chevronForwardOutline" />
+  </button>
+  } } @empty {
+  <p role="status">No {{ view() }} follow-ups.</p>
+  }
+  <footer>
+    <span>{{ list.meta.total }} {{ list.meta.total === 1 ? 'entry' : 'entries' }}</span>
+    @if (list.meta.total > list.meta.per_page || list.meta.page > 1) {
+    <button [disabled]="list.meta.page === 1" (click)="refresh(list.meta.page-1)">Previous</button>
+    <span>Page {{ list.meta.page }}</span>
+    <button
+      [disabled]="list.meta.page*list.meta.per_page >= list.meta.total || list.meta.page >= 10000"
+      (click)="refresh(list.meta.page+1)"
+    >
+      Next
+    </button>
+    }
+  </footer>
+  } @else {
+  <p role="status">Loading follow-ups…</p>
+  }
+</section>
+<dialog #picker aria-label="Filter by customer" (close)="picking.set(false)">
+  @if (picking()) { <app-customer-list [picker]="true" (choose)="customer.set($event); picker.close()" /> }
+  <button (click)="customer.set(null); picker.close()">All customers</button>
+  <button (click)="picker.close()">Cancel</button>
+</dialog>
+<app-lead-dialog />

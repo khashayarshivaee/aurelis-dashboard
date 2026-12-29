@@ -1,0 +1,62 @@
+@if (mode() === 'history') { @if (history(); as result) { @for (entry of result.data; track entry.id) {
+<article>
+  <strong>{{ entry.action | titlecase }}</strong>
+  <p>{{ entry.created_at | date:'d MMM y, HH:mm':'+0400' }} Dubai · Administrator #{{ entry.administrator_id }}</p>
+  @if (entry.previous_schedule) {
+  <p>Previous {{ entry.previous_schedule | date:'d MMM y, HH:mm':'+0400' }}</p>
+  } @if (entry.new_schedule) {
+  <p>Next {{ entry.new_schedule | date:'d MMM y, HH:mm':'+0400' }}</p>
+  } @if (entry.note) {
+  <p class="note">{{ entry.note }}</p>
+  }
+</article>
+} @empty {
+<p>No follow-up history.</p>
+}
+<footer>
+  <button (click)="cancelled.emit()">Back</button>
+  <button [disabled]="result.meta.page === 1" (click)="load(result.meta.page-1)">Previous</button>
+  <span>Page {{ result.meta.page }}</span>
+  <button
+    [disabled]="result.meta.page*result.meta.per_page >= result.meta.total || result.meta.page >= 10000"
+    (click)="load(result.meta.page+1)"
+  >
+    Next
+  </button>
+</footer>
+} @else if (!error()) {
+<p role="status">Loading history…</p>
+} @else { <button (click)="cancelled.emit()">Back</button> } } @else {
+<form [formGroup]="form" autocomplete="off" (ngSubmit)="save()">
+  <fieldset [disabled]="busy()">
+    @if (mode() === 'complete') {
+    <p>Scheduled for {{ lead().next_follow_up_at | date:'d MMM y, HH:mm':'+0400' }} Dubai</p>
+    <label class="replacement"><input type="checkbox" formControlName="replacement" />Schedule another follow-up</label>
+    } @if (mode() !== 'complete' || form.controls.replacement.value) {
+    <label
+      >Next follow-up (Dubai time)
+      <input
+        type="datetime-local"
+        step="1"
+        formControlName="next"
+        required
+        min="1000-01-02"
+        max="9999-12-31T23:59:59"
+      />
+    </label>
+    }
+    <label>Private outcome note (optional)<textarea formControlName="note" rows="3" maxlength="4000"></textarea></label>
+  </fieldset>
+  <footer>
+    <button type="button" [disabled]="busy()" (click)="cancelled.emit()">Cancel</button>
+    <button class="primary" type="submit" [disabled]="busy()">
+      {{ mode() === 'complete' ? (form.controls.replacement.value ? 'Complete and schedule' : 'Complete follow-up') :
+      'Save follow-up' }}
+    </button>
+  </footer>
+</form>
+} @if (error()) {
+<p role="alert">{{ error() }}</p>
+} @if (busy()) {
+<p role="status">Saving…</p>
+}

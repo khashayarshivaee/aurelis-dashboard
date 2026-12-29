@@ -48,6 +48,7 @@ export interface Lead extends Omit<LeadFields, 'internal_notes' | 'product_inter
   archived_at: string | null;
 }
 export interface Detail extends Lead {
+  follow_up_revision: number;
   customer: Person & { archived_at: string | null };
   product_interest: string | null;
   internal_notes: string | null;

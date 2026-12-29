@@ -7,6 +7,7 @@ import {
   lockClosedOutline,
   peopleOutline,
   layersOutline,
+  calendarOutline,
   chevronBackOutline,
   chevronForwardOutline,
 } from 'ionicons/icons';
@@ -36,6 +37,7 @@ export class SidebarComponent {
           ? [
               { label: 'Customers', icon: peopleOutline, route: '/home/crm/customers' },
               { label: 'Sales Pipeline', icon: layersOutline, route: '/home/crm/leads' },
+              { label: 'Follow-ups', icon: calendarOutline, route: '/home/crm/follow-ups' },
               ...workspace,
             ]
           : workspace,

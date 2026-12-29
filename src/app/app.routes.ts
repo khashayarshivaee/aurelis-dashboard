@@ -15,6 +15,13 @@ export const routes: Routes = [
     canActivateChild: [authGuard],
     children: [
       {
+        path: 'crm/follow-ups',
+        title: 'Follow-ups · AURELIS',
+        data: { heading: 'CRM' },
+        canActivate: [crmGuard],
+        loadComponent: () => import('./crm/follow-ups.page').then((m) => m.FollowUpsPage),
+      },
+      {
         path: 'crm/leads',
         title: 'Sales Pipeline · AURELIS',
         data: { heading: 'CRM' },

@@ -5,6 +5,7 @@ import { environment } from '../../environments/environment';
 
 // Report session lifecycle only. No request or response content leaves the interceptor.
 export const sessionActivity = new Subject<'active' | 'denied'>();
+export const sessionExpired = new Subject<void>();
 export const apiOrigin = environment.apiOrigin || location.origin;
 export const sessionInterceptor: HttpInterceptorFn = (request, next) => {
   const url = new URL(request.url, document.baseURI);
@@ -37,6 +38,7 @@ export const sessionInterceptor: HttpInterceptorFn = (request, next) => {
             if (event.type === HttpEventType.Response) sessionActivity.next('active');
           },
           error: (e) => {
+            if (e.status === 401 || e.status === 419) sessionExpired.next();
             if (
               e.status === 401 ||
               e.status === 419 ||

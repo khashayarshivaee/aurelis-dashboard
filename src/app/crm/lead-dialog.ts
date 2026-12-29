@@ -6,6 +6,8 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { IonIcon } from '@ionic/angular';
 import { closeOutline } from 'ionicons/icons';
 import type { Observable, Subscription } from 'rxjs';
+import { FollowUpEditor } from './follow-up-editor';
+import { FollowUpService, type Action, type Schedule, dubaiInput, dubaiToUtc } from './follow-up.service';
 import { CustomerList } from './customer-list';
 import { sources } from './customer.service';
 import { LeadAssignee } from './lead-assignee';
@@ -28,7 +30,7 @@ import {
   stages,
 } from './lead.service';
 
-type Panel = 'create' | 'customer' | 'detail' | 'edit' | 'move' | 'archive' | 'history';
+type Panel = 'create' | 'customer' | 'detail' | 'edit' | 'move' | 'archive' | 'history' | 'followUp';
 const titles: Record<Panel, string> = {
   create: 'Create Lead',
   customer: 'Select customer',
@@ -37,22 +39,21 @@ const titles: Record<Panel, string> = {
   move: 'Change stage',
   archive: 'Archive lead',
   history: 'Stage history',
+  followUp: 'Follow-up',
 };
-
-function localTime(value: string | null): string {
-  if (!value) return '';
-  const date = new Date(value);
-  return new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 19);
-}
 
 @Component({
   selector: 'app-lead-dialog',
-  imports: [DatePipe, IonIcon, ReactiveFormsModule, CustomerList, LeadAssignee],
+  imports: [FollowUpEditor, DatePipe, IonIcon, ReactiveFormsModule, CustomerList, LeadAssignee],
   templateUrl: 'lead-dialog.html',
   styleUrl: 'lead-dialog.scss',
 })
 export class LeadDialog {
   readonly saved = output<Lead>();
+  readonly followUpMode = signal<Action | 'history'>('schedule');
+  readonly followUpEditor = viewChild(FollowUpEditor);
+  readonly notice = signal('');
+  private followUps = inject(FollowUpService);
   readonly conflict = output<void>();
   readonly panel = signal<Panel>('detail');
   readonly detail = signal<Detail | null>(null);
@@ -97,10 +98,14 @@ export class LeadDialog {
   }
 
   open(lead: Lead, target?: Stage): void {
+    this.openId(lead.id, target);
+  }
+
+  openId(id: number, target?: Stage): void {
     this.reset();
     this.go('detail');
     this.modal().nativeElement.showModal();
-    this.load(lead.id, target);
+    this.load(id, target);
   }
 
   private load(id: number, target?: Stage): void {
@@ -124,16 +129,18 @@ export class LeadDialog {
     this.retry = undefined;
     this.error.set('');
     this.reason.set('');
+    this.notice.set('');
   }
 
   close(): void {
-    if (this.busy()) return;
+    if (this.busy() || this.followUpEditor()?.busy()) return;
     this.modal().nativeElement.close();
     this.reset();
   }
 
   go(panel: Panel): void {
     this.error.set('');
+    this.notice.set('');
     this.panel.set(panel);
   }
 
@@ -147,7 +154,7 @@ export class LeadDialog {
       lead_source: lead.lead_source,
       estimated_value: lead.estimated_value ?? '',
       expected_closing_date: lead.expected_closing_date ?? '',
-      next_follow_up_at: localTime(lead.next_follow_up_at),
+      next_follow_up_at: dubaiInput(lead.next_follow_up_at),
       product_interest: lead.product_interest ?? '',
       internal_notes: lead.internal_notes ?? '',
     });
@@ -164,8 +171,8 @@ export class LeadDialog {
       return;
     }
     const value = this.form.getRawValue();
-    const followUp = value.next_follow_up_at ? new Date(value.next_follow_up_at) : null;
-    if (followUp && !Number.isFinite(followUp.getTime())) {
+    const followUp = dubaiToUtc(value.next_follow_up_at);
+    if (value.next_follow_up_at && !followUp) {
       this.error.set('Enter a valid follow-up date and time.');
       return;
     }
@@ -175,7 +182,7 @@ export class LeadDialog {
       assigned_to: assignee.id,
       estimated_value: value.estimated_value || null,
       expected_closing_date: value.expected_closing_date || null,
-      next_follow_up_at: followUp ? followUp.toISOString().replace(/\.\d{3}Z$/, 'Z') : null,
+      next_follow_up_at: followUp,
       product_interest: value.product_interest.trim() || null,
       internal_notes: value.internal_notes.trim() || null,
     };
@@ -188,6 +195,25 @@ export class LeadDialog {
     const payload = JSON.stringify(body);
     if (this.retry?.payload !== payload) this.retry = { payload, id: crypto.randomUUID() };
     this.submit(this.api.create({ ...body, client_id: this.retry.id }));
+  }
+
+  followUp(mode: Action | 'history'): void {
+    this.followUpMode.set(mode);
+    this.go('followUp');
+  }
+
+  followUpSaved(schedule: Schedule): void {
+    this.detail.update((lead) => (lead ? { ...lead, ...schedule } : null));
+    this.go('detail');
+    this.notice.set('Follow-up saved.');
+    this.followUps.changes.next();
+  }
+
+  followUpConflict(id: number): void {
+    this.go('detail');
+    this.error.set('Conflict. The follow-up has changed. Check the latest schedule.');
+    this.load(id);
+    this.followUps.changes.next();
   }
 
   changeStage(target: Stage): void {
@@ -233,11 +259,13 @@ export class LeadDialog {
         this.busy.set(false);
         this.close();
         this.saved.emit(lead);
+        this.followUps.changes.next();
       },
       error: (error) => {
         this.busy.set(false);
         if (error instanceof HttpErrorResponse && error.status === 409) {
           this.conflict.emit();
+          this.followUps.changes.next();
           const lead = this.detail();
           if (lead) {
             this.go('detail');

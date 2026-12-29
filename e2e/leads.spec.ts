@@ -39,6 +39,8 @@ async function mock(page: Page, role = 'administrator') {
     if (path.endsWith('/customers') || path.endsWith('/customers/search'))
       return route.fulfill({ json: packet([customer]) });
     if (path.endsWith('/customers/42')) return route.fulfill({ json: { data: customer } });
+    if (path.endsWith('/reminders/realtime')) return route.fulfill({ json: { data: null } });
+    if (path.endsWith('/reminders/unread-count')) return route.fulfill({ json: { data: { unread: 0 } } });
     if (!path.startsWith(root)) return route.abort();
     requests.push(path);
     if (path === root + '/pipeline')

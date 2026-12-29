@@ -35,7 +35,8 @@
     @if (lead.estimated_value !== null) { <b>{{ aed(lead.estimated_value) }}</b> }
     <span class="follow" [class.overdue]="overdue(lead)">
       <ion-icon [icon]="icons.calendarOutline" />
-      @if (lead.next_follow_up_at) { {{ lead.next_follow_up_at | date:'d MMM y, HH:mm' }} @if (overdue(lead)) {
+      @if (lead.next_follow_up_at) { {{ lead.next_follow_up_at | date:'d MMM y, HH:mm':'+0400' }} Dubai @if
+      (overdue(lead)) {
       <b>Overdue</b> } } @else { No follow-up }
     </span>
   </button>

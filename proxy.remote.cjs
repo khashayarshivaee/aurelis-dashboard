@@ -41,6 +41,37 @@ function crm(method, url) {
     [...params].every(([key, value]) => params.getAll(key).length === 1 && rules.get(key)?.test(value))
   );
 }
+function followUps(method, url) {
+  const root = '/api/v1/crm/';
+  if (!url.startsWith(root) || url.length > 256) return false;
+  const path = url.slice(root.length);
+  if (method === 'POST') {
+    return /^(?:leads\/[1-9]\d{0,17}\/follow-ups\/(?:schedule|reschedule|complete)|reminders\/(?:read|broadcasting\/auth|[1-9]\d{0,17}\/read))$/.test(
+      path,
+    );
+  }
+  if (method !== 'GET') return false;
+  if (path === 'reminders/realtime' || path === 'reminders/unread-count') return true;
+  const match =
+    /^(follow-ups(?:\/counters)?|leads\/[1-9]\d{0,17}\/follow-ups\/history|reminders)(?:\?([a-z0-9_=&]+))?$/.exec(path);
+  if (!match) return false;
+  if (!match[2]) return true;
+  const params = new URLSearchParams(match[2]);
+  const rules = new Map();
+  if (match[1] !== 'follow-ups/counters') {
+    rules.set('page', /^(?:[1-9]\d{0,3}|10000)$/);
+    rules.set('per_page', /^(?:[1-9]\d?|100)$/);
+  }
+  if (match[1].startsWith('follow-ups')) {
+    for (const key of ['crm_customer_id', 'lead_id', 'assigned_to']) rules.set(key, /^[1-9]\d{0,17}$/);
+  }
+  if (match[1] === 'follow-ups') rules.set('view', /^(overdue|today|upcoming|completed)$/);
+  if (match[1] === 'reminders') rules.set('state', /^(all|read|unread|invalidated)$/);
+  return (
+    params.size > 0 &&
+    [...params].every(([key, value]) => params.getAll(key).length === 1 && rules.get(key)?.test(value))
+  );
+}
 function leads(method, url) {
   const root = '/api/v1/crm/leads';
   if (!url.startsWith(root) || url.length > 256) return false;
@@ -221,6 +252,7 @@ module.exports = {
         (endpoints.get(req.url) !== req.method &&
           !crm(req.method, req.url) &&
           !leads(req.method, req.url) &&
+          !followUps(req.method, req.url) &&
           !studio(req.method, req.url) &&
           !comments(req.method, req.url) &&
           !inbox(req.method, req.url) &&

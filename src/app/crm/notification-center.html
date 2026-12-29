@@ -1,0 +1,58 @@
+<button
+  class="icon-button bell"
+  aria-haspopup="dialog"
+  [attr.aria-label]="'Notifications' + (unread() ? ', '+unread()+' unread' : '')"
+  (click)="show()"
+>
+  <ion-icon [icon]="icons.notificationsOutline" />
+  @if (unread(); as count) { <span>{{ count > 99 ? '99+' : count }}</span> }
+</button>
+<dialog
+  #panel
+  aria-label="Notifications"
+  (cancel)="$event.preventDefault(); close()"
+  (click)="$event.target === panel && close()"
+>
+  <header>
+    <h2>Notifications</h2>
+    <button class="icon-button" aria-label="Close notifications" (click)="close()">
+      <ion-icon [icon]="icons.closeOutline" />
+    </button>
+  </header>
+  <div class="summary">
+    <span>{{ unread() ?? '—' }} unread</span>
+    @if (hasUnread()) { <button [disabled]="busy()" (click)="mark()">Mark page as read</button> }
+  </div>
+  @if (error()) {
+  <p role="alert">{{ error() }} <button (click)="refresh()">Retry</button></p>
+  } @if (result(); as list) { @for (reminder of list.data; track reminder.id) {
+  <article [class.unread]="!reminder.read_at && !reminder.invalidated_at">
+    <button class="item" (click)="select(reminder)">
+      <strong>Follow-up · Lead #{{ reminder.crm_lead_id }}</strong>
+      <time>{{ reminder.due_at | date:'d MMM y, HH:mm':'+0400' }} Dubai</time>
+      <small>{{ reminder.invalidated_at ? 'Invalidated' : reminder.read_at ? 'Read' : 'Unread' }}</small>
+    </button>
+    @if (!reminder.read_at && !reminder.invalidated_at) {
+    <button [disabled]="busy()" (click)="mark(reminder)" [attr.aria-label]="'Mark reminder '+reminder.id+' as read'">
+      Mark as read
+    </button>
+    }
+  </article>
+  } @empty {
+  <p role="status">No reminders yet.</p>
+  } @if (list.meta.total > list.meta.per_page || list.meta.page > 1) {
+  <footer>
+    <button [disabled]="list.meta.page === 1 || busy()" (click)="load(list.meta.page-1)">Previous</button>
+    <span>Page {{ list.meta.page }}</span>
+    <button
+      [disabled]="list.meta.page*list.meta.per_page >= list.meta.total || list.meta.page >= 10000 || busy()"
+      (click)="load(list.meta.page+1)"
+    >
+      Next
+    </button>
+  </footer>
+  } } @else if (!error()) {
+  <p role="status">Loading reminders…</p>
+  }
+</dialog>
+<app-lead-dialog />

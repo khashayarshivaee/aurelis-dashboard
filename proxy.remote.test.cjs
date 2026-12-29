@@ -364,3 +364,61 @@ test('lead proxy restricts routes, filters, pagination and write credentials', (
     assert.equal(check(method, path), false);
   }
 });
+
+test('follow-up and reminder routes allow only contract filters and protected writes', () => {
+  const root = '/api/v1/crm/';
+  const check = (method, path, changes = {}) =>
+    proxy.bypass({ method, url: root + path, headers: { ...headers, ...changes } });
+  for (const path of [
+    'follow-ups?view=today&lead_id=7&assigned_to=5&crm_customer_id=2&page=1&per_page=12',
+    'follow-ups/counters?lead_id=1',
+    'leads/3/follow-ups/history?page=2&per_page=10',
+    'reminders?state=invalidated&page=1',
+    'reminders/unread-count',
+    'reminders/realtime',
+  ]) {
+    assert.equal(check('GET', path), undefined);
+  }
+  for (const path of [
+    'follow-ups?view=invalid',
+    'follow-ups?lead_id=0',
+    'follow-ups?lead_id=2&lead_id=3',
+    'follow-ups?note=private',
+    'follow-ups/counters?page=1',
+    'follow-ups/counters?view=today',
+    'leads/1/follow-ups/history?view=today',
+    'reminders?state=other',
+    'reminders?per_page=101',
+    'reminders/realtime?user_id=4',
+    'reminders/unread-count?page=1',
+    'reminders/1',
+    'reminders/1/read',
+    'reminders/broadcasting/auth',
+    'follow-ups/../reminders',
+  ]) {
+    assert.equal(check('GET', path), false);
+  }
+  for (const path of [
+    'leads/1/follow-ups/schedule',
+    'leads/1/follow-ups/reschedule',
+    'leads/1/follow-ups/complete',
+    'reminders/1/read',
+    'reminders/read',
+    'reminders/broadcasting/auth',
+  ]) {
+    assert.equal(check('POST', path), undefined);
+    assert.equal(check('POST', path, { origin: 'https://other.invalid' }), false);
+    assert.equal(check('POST', path, { 'x-xsrf-token': undefined }), false);
+    assert.equal(check('POST', path + '?q=private'), false);
+    assert.equal(check('PATCH', path), false);
+  }
+  for (const path of [
+    'reminders/0/read',
+    'reminders/1/delete',
+    'leads/1/follow-ups/history',
+    'leads/1/follow-ups/clear',
+    'reminders/realtime',
+    'follow-ups',
+  ])
+    assert.equal(check('POST', path), false);
+});

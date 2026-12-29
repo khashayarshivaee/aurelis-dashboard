@@ -6,6 +6,9 @@
         <ion-icon [icon]="menu" />
       </button>
       <h2>{{ heading() }}</h2>
+      @if (auth.user()?.role === 'administrator') {
+        <app-notification-center />
+      }
       <app-profile />
     </header>
     <ion-content

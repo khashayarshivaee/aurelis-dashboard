@@ -1,3 +1,6 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { remindersUrl } from '../crm/reminder.service';
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
@@ -15,7 +18,12 @@ describe('Authenticated workspace', () => {
     user.set(account);
     logout.mockReset();
     TestBed.configureTestingModule({
-      providers: [provideRouter([]), { provide: AuthService, useValue: { user, logout } }],
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        provideRouter([]),
+        { provide: AuthService, useValue: { user, logout } },
+      ],
     });
   });
   it('shows account identity and limits team navigation to administrators', () => {
@@ -27,10 +35,19 @@ describe('Authenticated workspace', () => {
     expect(root.textContent).not.toContain('Team & Access');
     expect(root.textContent).not.toContain('Customers');
     expect(root.textContent).not.toContain('Sales Pipeline');
+    expect(root.querySelector('app-notification-center')).toBeNull();
+    expect(root.textContent).not.toContain('Follow-ups');
     user.set({ ...account, role: 'administrator' });
     fixture.detectChanges();
     expect(root.querySelector<HTMLButtonElement>('.desktop [aria-label^="Team"]')?.disabled).toBe(true);
-    expect(root.querySelectorAll('.desktop nav a')).toHaveLength(4);
+    expect(root.querySelectorAll('.desktop nav a')).toHaveLength(5);
+    expect(root.querySelector('.desktop [aria-label="Follow-ups"]')).toBeTruthy();
+    const http = TestBed.inject(HttpTestingController);
+    http.expectOne(remindersUrl + '/realtime').flush({ data: null });
+    http.expectOne(remindersUrl + '/unread-count').flush({ data: { unread: 3 } });
+    fixture.detectChanges();
+    expect(root.querySelector('app-notification-center .bell')?.textContent).toContain('3');
+    http.verify();
     expect(root.querySelector('.desktop [aria-label="Sales Pipeline"]')).toBeTruthy();
     expect(root.querySelector('.desktop [aria-label="Customers"]')).toBeTruthy();
     root.querySelector<HTMLButtonElement>('.desktop .collapse')?.click();

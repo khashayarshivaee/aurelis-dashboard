@@ -2,6 +2,8 @@ import { Component, computed, DestroyRef, inject, signal, viewChild } from '@ang
 import { IonIcon } from '@ionic/angular';
 import { addOutline, searchOutline, optionsOutline } from 'ionicons/icons';
 import type { Subscription } from 'rxjs';
+import { FollowUpService } from './follow-up.service';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { CustomerList } from './customer-list';
 import { sources } from './customer.service';
 import { LeadAssignee } from './lead-assignee';
@@ -67,6 +69,9 @@ export class LeadsPage {
       this.request?.unsubscribe();
       clearTimeout(this.timer);
     });
+    inject(FollowUpService)
+      .changes.pipe(takeUntilDestroyed())
+      .subscribe(() => this.refresh(this.notice()));
     this.refresh();
   }
 
@@ -102,7 +107,7 @@ export class LeadsPage {
     if (this.compact() && !lead.archived_at && this.filters().archive !== 'archived') {
       this.filters.update((filters) => ({ ...filters, status: lead.status }));
     }
-    this.refresh('Lead saved.');
+    this.notice.set('Lead saved.');
   }
 
   refresh(message = ''): void {

@@ -110,4 +110,4 @@
   />
   }
 </div>
-<app-lead-dialog (saved)="saved($event)" (conflict)="refresh('Conflict. The pipeline has been refreshed.')" />
+<app-lead-dialog (saved)="saved($event)" (conflict)="notice.set('Conflict. The pipeline has been refreshed.')" />

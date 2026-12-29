@@ -45,6 +45,8 @@ for (const width of [1440, 820, 390]) {
       const url = new URL(req.url());
       if (url.pathname.endsWith('/auth/me'))
         return route.fulfill({ json: { data: { id: 1, name: 'Test Admin', role: 'administrator' } } });
+      if (url.pathname.endsWith('/reminders/realtime')) return route.fulfill({ json: { data: null } });
+      if (url.pathname.endsWith('/reminders/unread-count')) return route.fulfill({ json: { data: { unread: 0 } } });
       if (url.pathname === root + '/1') return route.fulfill({ json: { data: profile } });
       if (url.pathname === root || url.pathname === root + '/search') {
         const search = url.pathname.endsWith('/search');

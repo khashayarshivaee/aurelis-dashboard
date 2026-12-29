@@ -16,6 +16,7 @@ const customer = {
 const assignee = { id: 7, display_name: 'Administrator' };
 const lead: Detail = {
   id: 8,
+  follow_up_revision: 3,
   title: 'Pearl earrings',
   status: 'new',
   priority: 'high',
@@ -158,7 +159,7 @@ describe('Sales pipeline', () => {
         assigned_to: 7,
         estimated_value: '100.01',
         expected_closing_date: '2027-05-01',
-        next_follow_up_at: new Date('2027-05-01T10:30').toISOString().replace('.000Z', 'Z'),
+        next_follow_up_at: '2027-05-01T06:30:00Z',
         internal_notes: 'Private',
       });
       req.flush({}, { status: 503, statusText: 'Unavailable' });

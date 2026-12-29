@@ -28,9 +28,16 @@ h2 {
   font-size: 1.85rem;
   margin: 0;
 }
+app-notification-center {
+  margin-left: auto;
+  margin-right: 14px;
+}
 app-profile {
   margin-left: auto;
   min-width: 0;
+}
+app-notification-center + app-profile {
+  margin-left: 0;
 }
 main {
   max-width: 1440px;

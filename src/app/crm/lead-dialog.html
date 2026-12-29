@@ -1,15 +1,21 @@
-<dialog #modal aria-labelledby="lead-title" (cancel)="$event.preventDefault(); close()">
+<dialog
+  #modal
+  [attr.aria-label]="panel() === 'followUp' ? 'Follow-up ' + followUpMode() : titles[panel()]"
+  (cancel)="$event.preventDefault(); close()"
+>
   @let lead = detail();
   <header>
-    <h2 id="lead-title">
+    <h2>
       {{ panel() === 'move' && lead && closed(lead.status) ? 'Reopen lead' : panel() === 'archive' && lead?.archived_at
       ? 'Restore lead' : titles[panel()] }}
     </h2>
-    <button class="icon-button" aria-label="Close" [disabled]="busy()" (click)="close()">
+    <button class="icon-button" aria-label="Close" [disabled]="busy() || followUpEditor()?.busy()" (click)="close()">
       <ion-icon [icon]="closeIcon" />
     </button>
   </header>
-  @if (error()) {
+  @if (notice()) {
+  <p role="status">{{ notice() }}</p>
+  } @if (error()) {
   <p role="alert">{{ error() }}</p>
   } @if (panel() === 'customer') {
   <app-customer-list [picker]="true" (choose)="customer.set($event); go('create')" />
@@ -57,7 +63,7 @@
           max="9999-12-31"
       /></label>
       <label
-        >Next follow-up (local time)<input type="datetime-local" step="1" formControlName="next_follow_up_at"
+        >Next follow-up (Dubai time)<input type="datetime-local" step="1" formControlName="next_follow_up_at"
       /></label>
       <label class="full"
         >Product interest<textarea formControlName="product_interest" rows="2" maxlength="2000"></textarea>
@@ -97,8 +103,8 @@
       <dd>{{ (lead.expected_closing_date | date:'d MMM y') || '—' }}</dd>
     </div>
     <div>
-      <dt>Next follow-up</dt>
-      <dd>{{ (lead.next_follow_up_at | date:'d MMM y, HH:mm') || '—' }}</dd>
+      <dt>Next follow-up · Dubai time</dt>
+      <dd>{{ (lead.next_follow_up_at | date:'d MMM y, HH:mm':'+0400') || '—' }}</dd>
     </div>
     <div class="full">
       <dt>Product interest</dt>
@@ -116,6 +122,14 @@
     </div>
   </dl>
   <footer>
+    <button (click)="followUp('history')">Follow-up history</button>
+    @if (!lead.archived_at && !closed(lead.status)) {
+    <button (click)="followUp(lead.next_follow_up_at ? 'reschedule' : 'schedule')">
+      {{ lead.next_follow_up_at ? 'Reschedule' : 'Schedule' }} follow-up
+    </button>
+    @if (lead.next_follow_up_at) { <button (click)="followUp('complete')">Complete follow-up</button> } }
+  </footer>
+  <footer>
     <button (click)="loadHistory(lead.id)">Stage history</button>
     <button (click)="go('archive')">{{ lead.archived_at ? 'Restore' : 'Archive' }}</button>
     @if (!lead.archived_at) { @if (!closed(lead.status)) { <button (click)="edit(lead)">Edit</button> }
@@ -124,6 +138,14 @@
     </button>
     }
   </footer>
+  } @case ('followUp') {
+  <app-follow-up-editor
+    [mode]="followUpMode()"
+    [lead]="lead"
+    (committed)="followUpSaved($event)"
+    (stale)="followUpConflict(lead.id)"
+    (cancelled)="go('detail')"
+  />
   } @case ('move') {
   <label
     >Destination stage

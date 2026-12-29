@@ -169,3 +169,22 @@ test('Conflict, lost reason, reopening and archive controls', async ({ page }) =
   expect(writes[1]).toMatchObject({ status: 'lost', expected_status: 'contacted', reason: 'Customer declined' });
   expect(writes[2]).toMatchObject({ status: 'new', expected_status: 'lost' });
 });
+
+test('Native drag events preserve the lead ID', async ({ page }) => {
+  const { requests } = await mock(page);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/home/crm/leads');
+
+  const card = page.getByRole('button', { name: /Pearl earrings/ });
+  const target = page.locator('app-lead-column section[aria-label="Qualified"]');
+  const dataTransfer = await page.evaluateHandle(() => new DataTransfer());
+
+  await card.dispatchEvent('dragstart', { dataTransfer });
+  await card.dispatchEvent('drag', { dataTransfer });
+  await target.dispatchEvent('dragover', { dataTransfer });
+  await target.dispatchEvent('drop', { dataTransfer });
+
+  await expect(page.getByRole('dialog')).toContainText('Change stage');
+  expect(requests).toContain(root + '/7');
+  expect(requests).not.toContain(root + '/undefined');
+});

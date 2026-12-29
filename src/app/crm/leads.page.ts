@@ -121,6 +121,6 @@ export class LeadsPage {
   drop(stage: Stage): void {
     const lead = this.dragging();
     this.dragging.set(null);
-    if (lead) this.editor().open(lead, stage);
+    if (lead && Number.isSafeInteger(lead.id) && lead.id > 0) this.editor().open(lead, stage);
   }
 }

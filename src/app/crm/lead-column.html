@@ -22,7 +22,7 @@
     class="card"
     [draggable]="movable(lead)"
     (dragstart)="start($event,lead)"
-    (dragend)="drag.emit(null)"
+    (dragend)="leadDragChanged.emit(null)"
     (click)="open.emit(lead)"
   >
     <span class="line"

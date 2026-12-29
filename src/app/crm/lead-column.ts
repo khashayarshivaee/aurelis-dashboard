@@ -28,7 +28,7 @@ export class LeadColumn {
   readonly totals = input<{ count: number; estimated_value: string }>();
   readonly dragging = input<Lead | null>(null);
   readonly open = output<Lead>();
-  readonly drag = output<Lead | null>();
+  readonly leadDragChanged = output<Lead | null>();
   readonly move = output<Stage>();
   readonly labels = stages;
   readonly icons = { calendarOutline, personOutline };
@@ -84,7 +84,7 @@ export class LeadColumn {
   start(event: DragEvent, lead: Lead): void {
     if (!this.movable(lead)) return;
     event.dataTransfer?.setData('text/plain', 'lead');
-    this.drag.emit(lead);
+    this.leadDragChanged.emit(lead);
   }
 
   over(event: DragEvent): void {

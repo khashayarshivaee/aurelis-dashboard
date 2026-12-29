@@ -104,7 +104,7 @@
     [query]="query()"
     [totals]="pipeline()?.stages?.[stage]"
     [dragging]="dragging()"
-    (drag)="dragging.set($event)"
+    (leadDragChanged)="dragging.set($event)"
     (move)="drop($event)"
     (open)="editor().open($event)"
   />

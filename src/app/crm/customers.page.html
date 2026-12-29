@@ -12,6 +12,11 @@
       @if (!c.archived_at) { <app-customer-action [customer]="c" (saved)="saved($event)" /> }
     </div>
     <h2 dir="auto">{{ c.display_name }}</h2>
+    @if (!c.archived_at) {
+    <button class="create-lead" (click)="lead().create(c)">Create Lead</button>
+    @if (leadNotice()) {
+    <p role="status">{{ leadNotice() }}</p>
+    } }
     <p class="origin">{{ labels[c.creation_source] }} · {{ c.created_at | date:'d MMM y' }}</p>
     @if (c.archived_at) {
     <p class="archived">Archived {{ c.archived_at | date:'d MMM y' }}</p>
@@ -79,3 +84,4 @@
     }
   </section>
 </div>
+<app-lead-dialog (saved)="leadNotice.set('Lead saved.')" (conflict)="select(selected())" />

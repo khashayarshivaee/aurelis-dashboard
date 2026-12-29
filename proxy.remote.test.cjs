@@ -306,3 +306,61 @@ test('CRM proxy allows only the customer contract and protects both write method
     assert.equal(check(method, path), false);
   }
 });
+
+test('lead proxy restricts routes, filters, pagination and write credentials', () => {
+  const root = '/api/v1/crm/leads';
+  const check = (method, path, changes = {}) =>
+    proxy.bypass({ method, url: root + path, headers: { ...headers, ...changes } });
+  for (const path of [
+    '',
+    '/1',
+    '/assignees?page=2&per_page=25',
+    '/pipeline?archive=active&overdue=1',
+    '/3/history?page=1&per_page=10',
+    '?archive=active&status=new&priority=urgent&lead_source=manual&assigned_to=2&crm_customer_id=3&page=1&per_page=10',
+  ]) {
+    assert.equal(check('GET', path), undefined);
+  }
+  for (const path of [
+    '/search',
+    '/pipeline?q=test',
+    '?q=test',
+    '?page=10001',
+    '?status=lost&status=won',
+    '?priority=private',
+    '/4/history?status=new',
+    '/assignees?per_page=101',
+    '/1?archive=all',
+    '/1/../2',
+    '/0',
+    '/1%2Fhistory',
+    '/pipeline?page=1',
+    '/',
+  ]) {
+    assert.equal(check('GET', path), false);
+  }
+  for (const [method, path] of [
+    ['POST', ''],
+    ['POST', '/search'],
+    ['POST', '/1/stage'],
+    ['POST', '/1/reopen'],
+    ['POST', '/1/archive'],
+    ['POST', '/1/restore'],
+    ['PATCH', '/1'],
+  ]) {
+    assert.equal(check(method, path), undefined);
+    assert.equal(check(method, path, { origin: undefined }), false);
+    assert.equal(check(method, path, { 'x-xsrf-token': undefined }), false);
+    assert.equal(check(method, path, { origin: 'https://other.invalid' }), false);
+    assert.equal(check(method, path + '?q=test'), false);
+  }
+  for (const [method, path] of [
+    ['POST', '/assignees'],
+    ['POST', '/1/history'],
+    ['PATCH', '/1/stage'],
+    ['DELETE', '/1'],
+    ['POST', '/1/sources'],
+  ]) {
+    assert.equal(check(method, path), false);
+  }
+});

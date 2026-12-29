@@ -1,0 +1,158 @@
+:host {
+  display: block;
+  min-width: 0;
+  font-size: 0.88rem;
+}
+header,
+.tools,
+.summary,
+.search,
+.primary,
+.filters,
+.overdue {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+header {
+  justify-content: space-between;
+  margin-bottom: 26px;
+}
+h1 {
+  margin: 0;
+}
+.primary {
+  width: auto;
+  min-height: 44px;
+  padding: 0 18px;
+  font-size: 0.86rem;
+  letter-spacing: 0;
+  border-radius: 8px;
+  white-space: nowrap;
+  gap: 7px;
+}
+.tools,
+.summary {
+  flex-wrap: wrap;
+}
+.search,
+select,
+.filters {
+  background: var(--paper);
+  border: 1px solid var(--rule);
+  border-radius: 8px;
+  padding: 0 12px;
+  min-height: 44px;
+  color: inherit;
+}
+.search {
+  flex: 1 1 240px;
+  min-width: 0;
+  color: var(--muted);
+}
+.search input {
+  background: none;
+  border: 0;
+  width: 100%;
+  min-width: 0;
+  color: var(--ion-text-color);
+}
+.filters[aria-expanded='true'] {
+  background: var(--champagne);
+  color: var(--gold);
+}
+.controls {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 12px;
+  margin-top: 16px;
+  align-items: start;
+}
+.controls button,
+dialog button,
+p button {
+  color: var(--gold);
+  font-weight: 650;
+  min-height: 44px;
+  overflow-wrap: anywhere;
+}
+.overdue {
+  min-height: 44px;
+}
+.overdue input {
+  accent-color: var(--gold);
+}
+.summary {
+  margin: 22px 0;
+  gap: 16px;
+  color: var(--muted);
+}
+.summary b {
+  color: var(--ion-text-color);
+  margin-left: 4px;
+}
+.summary select {
+  margin-left: auto;
+}
+.board {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(252px, 1fr));
+  gap: 14px;
+  overflow-x: auto;
+  padding-bottom: 14px;
+  overscroll-behavior-x: contain;
+}
+.single {
+  grid-template-columns: minmax(0, 1fr);
+  max-width: 560px;
+}
+dialog {
+  width: min(560px, 94vw);
+  max-height: 88dvh;
+  border: 1px solid var(--rule);
+  border-radius: var(--panel-radius);
+  background: var(--paper);
+  color: inherit;
+  padding: 20px;
+}
+dialog button {
+  margin-right: 20px;
+}
+dialog::backdrop {
+  background: #24201766;
+}
+[role='alert'] {
+  color: #963d30;
+}
+@media (max-width: 899px) {
+  .single {
+    max-width: none;
+  }
+  .summary select {
+    width: 100%;
+  }
+  .summary {
+    gap: 12px;
+  }
+}
+@media (max-width: 540px) {
+  h1 {
+    font-size: 2rem;
+  }
+  header {
+    margin-bottom: 18px;
+  }
+  .primary {
+    padding: 0 12px;
+  }
+  .tools select,
+  .filters {
+    flex: 1;
+  }
+  .filters {
+    justify-content: center;
+  }
+  .summary {
+    font-size: 0.8rem;
+  }
+}

@@ -1,0 +1,63 @@
+<section
+  [attr.aria-label]="labels[stage()]"
+  [class.hover]="hover()"
+  (dragover)="over($event)"
+  (dragleave)="hover.set(false)"
+  (drop)="drop($event)"
+>
+  <header>
+    <h2>
+      {{ labels[stage()] }}
+      <span>{{ query() ? page()?.meta?.total ?? '…' : totals()?.count ?? page()?.meta?.total ?? '…' }}</span>
+    </h2>
+    @if (query()) { <small>Search matches</small> } @else if (totals(); as total) {
+    <small>Est. {{ aed(total.estimated_value) }}</small> }
+  </header>
+  @if (loading()) {
+  <p role="status">Loading leads…</p>
+  } @else if (error()) {
+  <p role="alert">{{ error() }} <button (click)="retry()">Retry</button></p>
+  } @else if (page(); as result) { @for (lead of result.data; track lead.id) {
+  <button
+    class="card"
+    [draggable]="movable(lead)"
+    (dragstart)="start($event,lead)"
+    (dragend)="drag.emit(null)"
+    (click)="open.emit(lead)"
+  >
+    <span class="line"
+      ><span class="priority" [class.urgent]="lead.priority === 'urgent'">{{ lead.priority }}</span> @if
+      (lead.archived_at) { <small>Archived</small> }
+    </span>
+    <strong dir="auto">{{ lead.title }}</strong>
+    <span dir="auto">{{ lead.customer.display_name }}</span>
+    <span class="owner"><ion-icon [icon]="icons.personOutline" />{{ lead.assignee.display_name }}</span>
+    @if (lead.estimated_value !== null) { <b>{{ aed(lead.estimated_value) }}</b> }
+    <span class="follow" [class.overdue]="overdue(lead)">
+      <ion-icon [icon]="icons.calendarOutline" />
+      @if (lead.next_follow_up_at) { {{ lead.next_follow_up_at | date:'d MMM y, HH:mm' }} @if (overdue(lead)) {
+      <b>Overdue</b> } } @else { No follow-up }
+    </span>
+  </button>
+  } @empty {
+  <p>No leads</p>
+  } @if (result.meta.total > result.meta.per_page || result.meta.page > 1) {
+  <footer>
+    <button
+      [disabled]="result.meta.page === 1"
+      (click)="load(result.meta.page-1)"
+      [attr.aria-label]="'Previous '+labels[stage()]+' page'"
+    >
+      Previous
+    </button>
+    <span>{{ result.meta.page }}</span>
+    <button
+      [disabled]="result.meta.page*result.meta.per_page >= result.meta.total || result.meta.page >= 10000"
+      (click)="load(result.meta.page+1)"
+      [attr.aria-label]="'Next '+labels[stage()]+' page'"
+    >
+      Next
+    </button>
+  </footer>
+  } }
+</section>

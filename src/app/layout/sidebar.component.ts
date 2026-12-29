@@ -6,6 +6,7 @@ import {
   gridOutline,
   lockClosedOutline,
   peopleOutline,
+  layersOutline,
   chevronBackOutline,
   chevronForwardOutline,
 } from 'ionicons/icons';
@@ -32,7 +33,11 @@ export class SidebarComponent {
       title: 'Workspace',
       items:
         this.auth.user()?.role === 'administrator'
-          ? [{ label: 'Customers', icon: peopleOutline, route: '/home/crm/customers' }, ...workspace]
+          ? [
+              { label: 'Customers', icon: peopleOutline, route: '/home/crm/customers' },
+              { label: 'Sales Pipeline', icon: layersOutline, route: '/home/crm/leads' },
+              ...workspace,
+            ]
           : workspace,
     },
     { title: 'Administration', items: administration(this.auth.user()?.role) },

@@ -1,0 +1,113 @@
+<header>
+  <h1>Sales Pipeline</h1>
+  <button class="primary" (click)="editor().create()"><ion-icon [icon]="icons.addOutline" />Create Lead</button>
+</header>
+<div class="tools">
+  <label class="search"
+    ><ion-icon [icon]="icons.searchOutline" />
+    <input
+      type="search"
+      aria-label="Search leads"
+      placeholder="Search leads or customers"
+      maxlength="150"
+      autocomplete="off"
+      [value]="searchText()"
+      (input)="search($any($event.target).value)"
+    />
+  </label>
+  <select aria-label="Archive state" [value]="filters().archive" (change)="filter({archive:$any($event.target).value})">
+    <option value="active">Active</option>
+    <option value="archived">Archived</option>
+    <option value="all">All leads</option>
+  </select>
+  <button class="filters" [attr.aria-expanded]="expanded()" (click)="expanded.set(!expanded())">
+    <ion-icon [icon]="icons.optionsOutline" />Filters
+  </button>
+</div>
+@if (expanded()) {
+<div class="controls">
+  <select
+    aria-label="Priority"
+    [value]="filters().priority || ''"
+    (change)="filter({priority:$any($event.target).value || undefined})"
+  >
+    <option value="">All priorities</option>
+    @for (key of priorities; track key) {
+    <option [value]="key">{{ key }}</option>
+    }
+  </select>
+  <select
+    aria-label="Source"
+    [value]="filters().lead_source || ''"
+    (change)="filter({lead_source:$any($event.target).value || undefined})"
+  >
+    <option value="">All sources</option>
+    @for (key of sourceKeys; track key) {
+    <option [value]="key">{{ sources[key] }}</option>
+    }
+  </select>
+  <app-lead-assignee
+    [filter]="true"
+    [selected]="assignee()"
+    (changed)="assignee.set($event); filter({assigned_to:$event?.id})"
+  />
+  <button (click)="picking.set(true); picker.showModal()">{{ customer()?.display_name || 'Select customer' }}</button>
+  <label class="overdue"
+    ><input
+      type="checkbox"
+      [checked]="filters().overdue === 1"
+      (change)="filter({overdue:$any($event.target).checked ? 1 : undefined})"
+    />Overdue follow-up</label
+  >
+  <button (click)="reset()">Clear filters</button>
+</div>
+}
+<dialog #picker aria-label="Filter by customer" (close)="picking.set(false)">
+  @if (picking()) {
+  <app-customer-list
+    [picker]="true"
+    (choose)="customer.set($event); filter({crm_customer_id:$event.id}); picker.close()"
+  />
+  }
+  <button (click)="customer.set(null); filter({crm_customer_id:undefined}); picker.close()">All customers</button>
+  <button (click)="picker.close()">Cancel</button>
+</dialog>
+@if (notice()) {
+<p role="status">{{ notice() }}</p>
+} @if (fault()) {
+<p role="alert">{{ fault() }} <button (click)="refresh()">Retry</button></p>
+}
+<div class="summary">
+  @if (pipeline(); as totals) {
+  <span>Open estimate <b>{{ aed(totals.open_estimated_value) }}</b></span>
+  <span>Won estimate <b>{{ aed(totals.won_estimated_value) }}</b></span>
+  }
+  <select
+    aria-label="Stage"
+    [value]="filters().status || (compact() ? 'new' : '')"
+    (change)="filter({status:$any($event.target).value || undefined})"
+  >
+    @if (!compact()) {
+    <option value="" [selected]="!filters().status">All stages</option>
+    } @for (key of stageKeys; track key) {
+    <option [value]="key" [selected]="key === columns()[0] && columns().length === 1">
+      {{ stages[key] }}{{ pipeline() ? ' · '+pipeline()!.stages[key].count : '' }}
+    </option>
+    }
+  </select>
+</div>
+<div class="board" [class.single]="columns().length === 1" role="region" aria-label="Sales stages" tabindex="0">
+  @for (stage of columns(); track stage) {
+  <app-lead-column
+    [stage]="stage"
+    [filters]="filters()"
+    [query]="query()"
+    [totals]="pipeline()?.stages?.[stage]"
+    [dragging]="dragging()"
+    (drag)="dragging.set($event)"
+    (move)="drop($event)"
+    (open)="editor().open($event)"
+  />
+  }
+</div>
+<app-lead-dialog (saved)="saved($event)" (conflict)="refresh('Conflict. The pipeline has been refreshed.')" />

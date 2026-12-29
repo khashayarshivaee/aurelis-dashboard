@@ -4,16 +4,19 @@ import { IonIcon } from '@ionic/angular';
 import { arrowBackOutline, peopleOutline, logoInstagram } from 'ionicons/icons';
 import type { Subscription } from 'rxjs';
 import { CustomerAction } from './customer-action';
+import { LeadDialog } from './lead-dialog';
 import { CustomerList } from './customer-list';
 import { CustomerService, problem, sources, type Customer, type Summary } from './customer.service';
 
 @Component({
   selector: 'app-customers',
-  imports: [CustomerAction, CustomerList, DatePipe, IonIcon],
+  imports: [LeadDialog, CustomerAction, CustomerList, DatePipe, IonIcon],
   templateUrl: 'customers.page.html',
   styleUrl: 'customers.page.scss',
 })
 export class CustomersPage {
+  readonly lead = viewChild.required(LeadDialog);
+  readonly leadNotice = signal('');
   readonly labels = sources;
   readonly icons = { arrowBackOutline, peopleOutline, logoInstagram };
   readonly selected = signal<number | null>(null);
@@ -42,6 +45,7 @@ export class CustomersPage {
 
   select(id: number | null): void {
     this.detail?.unsubscribe();
+    this.leadNotice.set('');
     this.selected.set(id);
     this.customer.set(null);
     this.fault.set('');

@@ -1,0 +1,200 @@
+<dialog #modal aria-labelledby="lead-title" (cancel)="$event.preventDefault(); close()">
+  @let lead = detail();
+  <header>
+    <h2 id="lead-title">
+      {{ panel() === 'move' && lead && closed(lead.status) ? 'Reopen lead' : panel() === 'archive' && lead?.archived_at
+      ? 'Restore lead' : titles[panel()] }}
+    </h2>
+    <button class="icon-button" aria-label="Close" [disabled]="busy()" (click)="close()">
+      <ion-icon [icon]="closeIcon" />
+    </button>
+  </header>
+  @if (error()) {
+  <p role="alert">{{ error() }}</p>
+  } @if (panel() === 'customer') {
+  <app-customer-list [picker]="true" (choose)="customer.set($event); go('create')" />
+  <button (click)="go('create')">Back to lead</button>
+  } @else if (panel() === 'create' || panel() === 'edit') {
+  <form [formGroup]="form" autocomplete="off" (ngSubmit)="save()">
+    <fieldset [disabled]="busy()">
+      <div class="full">
+        <span>Customer</span>
+        @if (customer(); as person) { <strong dir="auto">{{ person.display_name }}</strong> } @if (!lead) {
+        <button type="button" (click)="go('customer')">{{ customer() ? 'Change customer' : 'Select customer' }}</button>
+        }
+      </div>
+      <label class="full">Lead title<input formControlName="title" maxlength="150" required /></label>
+      <label
+        >Assigned administrator
+        <app-lead-assignee [selected]="assignee()" [disabled]="busy()" (changed)="assignee.set($event)" />
+      </label>
+      <label
+        >Estimated value (AED)<input
+          inputmode="decimal"
+          formControlName="estimated_value"
+          maxlength="15"
+          placeholder="0.00"
+      /></label>
+      <label
+        >Source<select formControlName="lead_source">
+          @for (key of sourceKeys; track key) {
+          <option [value]="key">{{ sources[key] }}</option>
+          }
+        </select></label
+      >
+      <label
+        >Priority<select formControlName="priority">
+          @for (priority of priorities; track priority) {
+          <option [value]="priority">{{ priority }}</option>
+          }
+        </select></label
+      >
+      <label
+        >Expected closing date<input
+          type="date"
+          formControlName="expected_closing_date"
+          min="1000-01-01"
+          max="9999-12-31"
+      /></label>
+      <label
+        >Next follow-up (local time)<input type="datetime-local" step="1" formControlName="next_follow_up_at"
+      /></label>
+      <label class="full"
+        >Product interest<textarea formControlName="product_interest" rows="2" maxlength="2000"></textarea>
+      </label>
+      <label class="full"
+        >Private internal notes<textarea formControlName="internal_notes" rows="3" maxlength="4000"></textarea>
+      </label>
+    </fieldset>
+    <footer>
+      <button type="button" [disabled]="busy()" (click)="lead ? go('detail') : close()">Cancel</button>
+      <button class="primary" type="submit" [disabled]="busy()">{{ lead ? 'Save changes' : 'Create lead' }}</button>
+    </footer>
+  </form>
+  } @else if (lead) {
+  <h3 dir="auto">{{ lead.title }}</h3>
+  <p>{{ lead.customer.display_name }} · {{ stages[lead.status] }} @if (lead.archived_at) { · Archived }</p>
+  @switch (panel()) { @case ('detail') {
+  <dl>
+    <div>
+      <dt>Assigned administrator</dt>
+      <dd>{{ lead.assignee.display_name }}</dd>
+    </div>
+    <div>
+      <dt>Priority</dt>
+      <dd>{{ lead.priority }}</dd>
+    </div>
+    <div>
+      <dt>Source</dt>
+      <dd>{{ sources[lead.lead_source] }}</dd>
+    </div>
+    <div>
+      <dt>Estimated value</dt>
+      <dd>{{ lead.estimated_value === null ? '—' : aed(lead.estimated_value) }}</dd>
+    </div>
+    <div>
+      <dt>Expected closing date</dt>
+      <dd>{{ (lead.expected_closing_date | date:'d MMM y') || '—' }}</dd>
+    </div>
+    <div>
+      <dt>Next follow-up</dt>
+      <dd>{{ (lead.next_follow_up_at | date:'d MMM y, HH:mm') || '—' }}</dd>
+    </div>
+    <div class="full">
+      <dt>Product interest</dt>
+      <dd>{{ lead.product_interest || '—' }}</dd>
+    </div>
+    @if (lead.lost_reason) {
+    <div class="full">
+      <dt>Lost reason</dt>
+      <dd>{{ lead.lost_reason }}</dd>
+    </div>
+    }
+    <div class="full">
+      <dt>Private internal notes</dt>
+      <dd>{{ lead.internal_notes || '—' }}</dd>
+    </div>
+  </dl>
+  <footer>
+    <button (click)="loadHistory(lead.id)">Stage history</button>
+    <button (click)="go('archive')">{{ lead.archived_at ? 'Restore' : 'Archive' }}</button>
+    @if (!lead.archived_at) { @if (!closed(lead.status)) { <button (click)="edit(lead)">Edit</button> }
+    <button class="primary" (click)="changeStage(closed(lead.status) ? 'new' : lead.status)">
+      {{ closed(lead.status) ? 'Reopen lead' : 'Change stage' }}
+    </button>
+    }
+  </footer>
+  } @case ('move') {
+  <label
+    >Destination stage
+    <select [value]="target()" [disabled]="busy()" (change)="target.set($any($event.target).value)">
+      @for (key of stageKeys; track key) { @if (!closed(lead.status) || !closed(key)) {
+      <option [value]="key" [selected]="key === target()">{{ stages[key] }}</option>
+      } }
+    </select>
+  </label>
+  @if (closed(target())) {
+  <p>Close this lead as {{ stages[target()] }}? Reopen it before making further edits.</p>
+  }
+  <label
+    >{{ target() === 'lost' ? 'Lost reason (required)' : 'Reason (optional)' }}
+    <textarea
+      maxlength="1000"
+      [disabled]="busy()"
+      [value]="reason()"
+      (input)="reason.set($any($event.target).value)"
+    ></textarea>
+  </label>
+  <footer>
+    <button [disabled]="busy()" (click)="go('detail')">Cancel</button>
+    <button
+      class="primary"
+      [disabled]="busy() || target() === lead.status || (target() === 'lost' && !reason().trim())"
+      (click)="move(lead)"
+    >
+      {{ closed(lead.status) ? 'Confirm reopen' : closed(target()) ? 'Confirm '+stages[target()] : 'Move lead' }}
+    </button>
+  </footer>
+  } @case ('archive') {
+  <p>
+    {{ lead.archived_at ? 'Restore this lead to the pipeline?' : 'Archive this lead? Its details and stage history will
+    be retained.' }}
+  </p>
+  <footer>
+    <button [disabled]="busy()" (click)="go('detail')">Cancel</button>
+    <button class="primary" [disabled]="busy()" (click)="archive(lead)">
+      {{ lead.archived_at ? 'Confirm restore' : 'Confirm archive' }}
+    </button>
+  </footer>
+  } @case ('history') { @if (history(); as result) { @for (entry of result.data; track entry.id) {
+  <article>
+    <strong
+      >{{ entry.previous_status ? stages[entry.previous_status] + ' → ' : '' }}{{ stages[entry.new_status] }}</strong
+    >
+    <p>{{ entry.created_at | date:'medium' }} · Administrator #{{ entry.administrator_id }}</p>
+    @if (entry.reason) {
+    <p>{{ entry.reason }}</p>
+    }
+  </article>
+  } @empty {
+  <p>No stage history.</p>
+  }
+  <footer>
+    <button (click)="go('detail')">Back</button>
+    <button [disabled]="result.meta.page === 1" (click)="loadHistory(lead.id,result.meta.page-1)">Previous</button>
+    <span>Page {{ result.meta.page }}</span>
+    <button
+      [disabled]="result.meta.page*result.meta.per_page >= result.meta.total || result.meta.page >= 10000"
+      (click)="loadHistory(lead.id,result.meta.page+1)"
+    >
+      Next
+    </button>
+  </footer>
+  } @else if (!error()) {
+  <p role="status">Loading history…</p>
+  } @else { <button (click)="go('detail')">Back</button> } } } } @else if (!error()) {
+  <p role="status">Loading lead…</p>
+  } @if (busy()) {
+  <p role="status">Saving…</p>
+  }
+</dialog>

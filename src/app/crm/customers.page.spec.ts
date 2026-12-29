@@ -62,6 +62,23 @@ describe('Customer directory', () => {
     fixture.detectChanges();
     expect(host.textContent).toContain('No matching customers.');
   });
+  it('preselects an active customer for a new lead without creating anything', () => {
+    page().flush(response);
+    fixture.detectChanges();
+    host.querySelector<HTMLButtonElement>('.row')!.click();
+    http.expectOne(customersUrl + '/42').flush({ data: { ...summary, sources: [] } });
+    fixture.detectChanges();
+    const modal = host.querySelector<HTMLDialogElement>('app-lead-dialog dialog')!;
+    modal.showModal = vi.fn();
+    host.querySelector<HTMLButtonElement>('.create-lead')!.click();
+    fixture.detectChanges();
+    http
+      .expectOne((r) => r.url.endsWith('/leads/assignees'))
+      .flush({ data: [], meta: { page: 1, per_page: 25, total: 0 } });
+    expect(modal.textContent).toContain(summary.display_name);
+    expect(fixture.componentInstance.lead().customer()?.id).toBe(42);
+    http.expectNone((r) => r.method === 'POST');
+  });
   it('shows private data only in the profile and confirms archive and restore', () => {
     page().flush(response);
     fixture.detectChanges();
@@ -96,6 +113,7 @@ describe('Customer directory', () => {
     fixture.detectChanges();
     open(archived_at);
     expect(host.querySelector('.profile app-customer-action')).toBeNull();
+    expect(host.querySelector('.create-lead')).toBeNull();
     confirm('restore');
     page('archived').flush({ ...response, data: [] });
   });

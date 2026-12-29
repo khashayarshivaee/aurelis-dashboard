@@ -1,0 +1,110 @@
+:host {
+  display: block;
+  min-width: 0;
+  font-size: 0.84rem;
+}
+section {
+  background: #f5f2eb;
+  border: 1px solid var(--rule);
+  border-radius: var(--panel-radius);
+  padding: 12px;
+  min-height: 290px;
+  height: 100%;
+}
+.hover {
+  border-color: var(--gold);
+  background: var(--champagne);
+}
+header {
+  padding: 5px 5px 18px;
+}
+h2 {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font: 600 1.55rem var(--display);
+  margin: 0 0 7px;
+}
+h2 span,
+.priority {
+  font: 600 0.76rem var(--ion-font-family);
+  background: var(--champagne);
+  color: var(--gold);
+  border-radius: 20px;
+  padding: 4px 10px;
+}
+small,
+p,
+.owner,
+.follow {
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+.card {
+  display: grid;
+  gap: 8px;
+  width: 100%;
+  text-align: left;
+  background: var(--paper);
+  border: 1px solid var(--rule);
+  border-radius: 10px;
+  padding: 16px;
+  margin-bottom: 12px;
+  overflow-wrap: anywhere;
+}
+.card[draggable='true'] {
+  cursor: grab;
+}
+.card:hover {
+  border-color: var(--gold);
+}
+strong {
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1.35;
+}
+.line,
+.owner,
+.follow,
+footer {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.line,
+footer {
+  justify-content: space-between;
+}
+.priority {
+  text-transform: capitalize;
+  font-size: 0.71rem;
+}
+.owner ion-icon,
+.follow ion-icon {
+  font-size: 16px;
+}
+.follow {
+  border-top: 1px solid var(--rule);
+  padding-top: 12px;
+  flex-wrap: wrap;
+}
+.overdue,
+.urgent {
+  color: #963d30;
+}
+.urgent {
+  background: #f8e7df;
+}
+p {
+  text-align: center;
+  padding: 22px 4px;
+}
+footer button,
+p button {
+  color: var(--gold);
+  min-height: 40px;
+  font-weight: 650;
+}
+footer button:disabled {
+  opacity: 0.45;
+}

@@ -41,6 +41,41 @@ function crm(method, url) {
     [...params].every(([key, value]) => params.getAll(key).length === 1 && rules.get(key)?.test(value))
   );
 }
+function leads(method, url) {
+  const root = '/api/v1/crm/leads';
+  if (!url.startsWith(root) || url.length > 256) return false;
+  const path = url.slice(root.length);
+  if (method === 'POST')
+    return path === '' || /^\/(?:search|[1-9]\d{0,17}\/(?:stage|reopen|archive|restore))$/.test(path);
+  if (method === 'PATCH') return /^\/[1-9]\d{0,17}$/.test(path);
+  if (method !== 'GET') return false;
+  const match = /^(\/(?:assignees|pipeline|[1-9]\d{0,17}(?:\/history)?)?)?(?:\?([a-z0-9_=&]+))?$/.exec(path);
+  if (!match || match[1] === '/') return false;
+  if (!match[2]) return true;
+  const params = new URLSearchParams(match[2]);
+  const rules = new Map();
+  if (match[1] !== '/pipeline') {
+    rules.set('page', /^(?:[1-9]\d{0,3}|10000)$/);
+    rules.set('per_page', /^(?:[1-9]\d?|100)$/);
+  }
+  if (!match[1] || match[1] === '/pipeline') {
+    rules.set('status', /^(new|contacted|qualified|quotation|negotiation|won|lost)$/);
+    rules.set('priority', /^(low|normal|high|urgent)$/);
+    rules.set('lead_source', /^(manual|whatsapp|telephone|in_store|instagram_contact|instagram_comment)$/);
+    rules.set('archive', /^(active|archived|all)$/);
+    rules.set('overdue', /^[01]$/);
+    rules.set('assigned_to', /^[1-9]\d{0,17}$/);
+    rules.set('crm_customer_id', /^[1-9]\d{0,17}$/);
+  }
+  if (!match[1]) {
+    rules.set('sort', /^(created_at|updated_at|title|next_follow_up_at|expected_closing_date)$/);
+    rules.set('direction', /^(asc|desc)$/);
+  }
+  return (
+    params.size > 0 &&
+    [...params].every(([key, value]) => params.getAll(key).length === 1 && rules.get(key)?.test(value))
+  );
+}
 function comments(method, url) {
   const root = '/api/v1/instagram/comments';
   if (!url.startsWith(root) || url.length > 1500 || url.includes('#')) return false;
@@ -185,6 +220,7 @@ module.exports = {
         host !== 'localhost:8100' ||
         (endpoints.get(req.url) !== req.method &&
           !crm(req.method, req.url) &&
+          !leads(req.method, req.url) &&
           !studio(req.method, req.url) &&
           !comments(req.method, req.url) &&
           !inbox(req.method, req.url) &&

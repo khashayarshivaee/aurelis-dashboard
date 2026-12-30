@@ -422,3 +422,24 @@ test('follow-up and reminder routes allow only contract filters and protected wr
   ])
     assert.equal(check('POST', path), false);
 });
+
+test('diamond catalog allows only exact routes and protects every write', () => {
+  const check = (method, path, h = headers) => proxy.bypass({ method, url: '/api/v1/jewellery/diamond-' + path, headers: h });
+  for (const resource of ['shapes', 'weights']) {
+    assert.equal(check('GET', resource), undefined);
+    for (const [method, path] of [['POST', resource], ['PATCH', resource + '/1'], ['PUT', 'shapes/1/weights']]) {
+      assert.equal(check(method, path), undefined);
+      assert.equal(check(method, path, { ...headers, 'x-xsrf-token': undefined }), false);
+      assert.equal(check(method, path, { ...headers, origin: undefined }), false);
+    }
+    assert.equal(check('DELETE', resource + '/1'), false);
+    assert.equal(check('PUT', resource + '/1'), false);
+    assert.equal(check('GET', resource + '/1'), false);
+  }
+  assert.equal(check('GET', 'shapes/1/weights'), undefined);
+  for (const path of ['shapes/0/weights', 'shapes/01/weights', 'weights/1/weights', 'shapes/1/weights?q=1', 'shapes/1/weights/', 'shapes/1%2Fweights', 'shapes/1234567890123456789/weights']) {
+    assert.equal(check('GET', path), false);
+    assert.equal(check('PUT', path), false);
+  }
+  assert.equal(check('POST', 'shapes/1/weights'), false);
+});

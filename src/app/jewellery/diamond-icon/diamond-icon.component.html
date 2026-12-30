@@ -1,0 +1,16 @@
+<svg
+  viewBox="0 0 100 100"
+  role="img"
+  [attr.aria-label]="facets() ? slug() + ' cut' : 'Custom shape · no illustration available'"
+>
+  @if (facets(); as faces) {
+    <g stroke="#ad9062" stroke-width=".48" stroke-linejoin="round">
+      @for (face of faces; track $index) {
+        <polygon [attr.points]="face.points" [attr.fill]="face.fill" />
+      }
+    </g>
+  } @else {
+    <rect x="11" y="11" width="78" height="78" rx="10" fill="none" stroke="currentColor" stroke-dasharray="4 4" />
+    <text x="50" y="55" text-anchor="middle" font-size="14" fill="currentColor">Custom</text>
+  }
+</svg>

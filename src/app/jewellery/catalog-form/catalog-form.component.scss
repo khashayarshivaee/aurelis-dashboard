@@ -1,0 +1,73 @@
+dialog {
+  padding: 0;
+  border: 1px solid var(--rule);
+  border-radius: var(--panel-radius);
+  background: var(--paper);
+  color: inherit;
+  width: min(420px, 92vw);
+  max-height: 90dvh;
+}
+dialog::backdrop {
+  background: #28231966;
+}
+form {
+  padding: clamp(18px, 4vw, 30px);
+}
+h2 {
+  font: 500 2rem var(--display);
+  margin: 0 0 18px;
+}
+fieldset {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+  padding: 0;
+  margin: 0;
+  border: 0;
+}
+label {
+  display: grid;
+  gap: 6px;
+  font-size: 0.86rem;
+  font-weight: 600;
+}
+input {
+  border: 1px solid var(--rule);
+  background: var(--ion-background-color);
+  color: inherit;
+  padding: 10px;
+  border-radius: 6px;
+  width: 100%;
+  min-width: 0;
+  font-size: 1rem;
+}
+input[readonly] {
+  color: var(--muted);
+}
+.active {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+input[type='checkbox'] {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--gold);
+}
+footer {
+  display: flex;
+  gap: 14px;
+  justify-content: flex-end;
+  margin-top: 24px;
+}
+button {
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 6px;
+  width: auto;
+}
+p {
+  color: #923b2f;
+  overflow-wrap: anywhere;
+  font-size: 0.88rem;
+}

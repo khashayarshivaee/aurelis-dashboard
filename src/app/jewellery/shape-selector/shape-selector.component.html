@@ -1,0 +1,9 @@
+<div class="row" role="group" aria-label="Diamond shapes">
+  @for (shape of shapes(); track shape.id) {
+    <button [disabled]="busy()" [attr.aria-pressed]="selected() === shape.id" (click)="selectShape.emit(shape.id)">
+      <app-diamond-icon [slug]="shape.slug" />
+      <strong>{{ shape.name }}</strong>
+      <span [class.inactive]="!shape.is_active">{{ shape.is_active ? 'Active' : 'Inactive' }}</span>
+    </button>
+  }
+</div>

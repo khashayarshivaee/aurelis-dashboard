@@ -37,10 +37,12 @@ describe('Authenticated workspace', () => {
     expect(root.textContent).not.toContain('Sales Pipeline');
     expect(root.querySelector('app-notification-center')).toBeNull();
     expect(root.textContent).not.toContain('Follow-ups');
+    expect(root.querySelector('[aria-label="Jewellery"]')).toBeNull();
     user.set({ ...account, role: 'administrator' });
     fixture.detectChanges();
     expect(root.querySelector<HTMLButtonElement>('.desktop [aria-label^="Team"]')?.disabled).toBe(true);
-    expect(root.querySelectorAll('.desktop nav a')).toHaveLength(5);
+    expect(root.querySelectorAll('.desktop nav a')).toHaveLength(6);
+    expect(root.querySelector('.desktop [aria-label="Diamond Catalog"]')).toBeTruthy();
     expect(root.querySelector('.desktop [aria-label="Follow-ups"]')).toBeTruthy();
     const http = TestBed.inject(HttpTestingController);
     http.expectOne(remindersUrl + '/realtime').flush({ data: null });

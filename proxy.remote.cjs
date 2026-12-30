@@ -21,6 +21,14 @@ const endpoints = new Map([
   ['/api/v1/auth/login', 'POST'],
   ['/api/v1/auth/logout', 'POST'],
 ]);
+function jewellery(method, url) {
+  const match = /^\/api\/v1\/jewellery\/diamond-(shapes|weights)(?:\/([1-9]\d{0,17})(\/weights)?)?$/.exec(url);
+  if (!match) return false;
+  const [, resource, id, related] = match;
+  if (related) return resource === 'shapes' && ['GET', 'PUT'].includes(method);
+  return id ? method === 'PATCH' : ['GET', 'POST'].includes(method);
+}
+
 function crm(method, url) {
   const root = '/api/v1/crm/customers';
   if (!url.startsWith(root) || url.length > 128) return false;
@@ -250,6 +258,7 @@ module.exports = {
       if (
         host !== 'localhost:8100' ||
         (endpoints.get(req.url) !== req.method &&
+          !jewellery(req.method, req.url) &&
           !crm(req.method, req.url) &&
           !leads(req.method, req.url) &&
           !followUps(req.method, req.url) &&
@@ -260,7 +269,7 @@ module.exports = {
           !(req.method === 'GET' && (mediaRead(req.url) || analyticsRead(req.url)))) ||
         !referer?.startsWith(local + '/') ||
         (origin && origin !== local) ||
-        (['POST', 'PATCH'].includes(req.method) && (origin !== local || !req.headers['x-xsrf-token']))
+        (['POST', 'PATCH', 'PUT'].includes(req.method) && (origin !== local || !req.headers['x-xsrf-token']))
       ) {
         return false;
       }

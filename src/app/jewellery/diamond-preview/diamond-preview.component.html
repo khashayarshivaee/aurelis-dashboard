@@ -1,0 +1,10 @@
+<section aria-label="Diamond preview">
+  <div class="eyebrow">Approximate visual preview</div>
+  <div class="stage">
+    <app-diamond-icon [slug]="shape().slug" [style.transform]="'scale(' + scale() + ')'" />
+  </div>
+  <h2>{{ shape().name }}</h2>
+  @if (weight(); as selected) {
+    <div class="carat" aria-live="polite">{{ selected.carat }} ct</div>
+  }
+</section>

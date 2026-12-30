@@ -1,0 +1,60 @@
+<dialog #dialog aria-labelledby="editor-title" (cancel)="$event.preventDefault(); !busy() && cancel.emit()">
+  @let entry = editor();
+  <form (submit)="submit($event)">
+    <h2 id="editor-title">{{ entry.item ? 'Edit' : 'New' }} {{ entry.kind }}</h2>
+    <fieldset [disabled]="busy()">
+      @if (entry.kind === 'shape') {
+        <label
+          >Name<input name="name" required maxlength="100" pattern=".*\S.*" [value]="entry.item?.name ?? ''"
+        /></label>
+        <label
+          >Slug<input
+            name="slug"
+            required
+            maxlength="100"
+            pattern="[a-z0-9]+(?:-[a-z0-9]+)*"
+            [readOnly]="!!entry.item"
+            [value]="entry.item?.slug ?? ''"
+        /></label>
+        <label
+          >Icon key (optional)<input
+            name="icon"
+            maxlength="100"
+            pattern="[a-zA-Z0-9_\-]+"
+            [value]="entry.item?.icon_key ?? ''"
+        /></label>
+      } @else {
+        <label
+          >Carat weight (ct)<input
+            #carat
+            name="carat"
+            required
+            inputmode="decimal"
+            placeholder="0.25"
+            [value]="entry.item?.carat ?? ''"
+            (input)="carat.setCustomValidity('')"
+        /></label>
+      }
+      <label
+        >Display order<input
+          name="order"
+          type="number"
+          required
+          min="0"
+          max="2147483647"
+          step="1"
+          [value]="entry.item?.sort_order ?? 0"
+      /></label>
+      <label class="active"
+        ><input name="active" type="checkbox" [checked]="entry.item?.is_active ?? true" />Active in catalog</label
+      >
+    </fieldset>
+    @if (error()) {
+      <p role="alert">{{ error() }}</p>
+    }
+    <footer>
+      <button type="button" [disabled]="busy()" (click)="cancel.emit()">Cancel</button>
+      <button class="primary" type="submit" [disabled]="busy()">{{ busy() ? 'Saving…' : 'Save ' + entry.kind }}</button>
+    </footer>
+  </form>
+</dialog>

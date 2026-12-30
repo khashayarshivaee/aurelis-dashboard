@@ -1,0 +1,65 @@
+:host {
+  display: block;
+  min-width: 0;
+}
+.row {
+  display: flex;
+  gap: 12px;
+  overflow-x: auto;
+  padding: 4px 4px 12px;
+  scrollbar-width: thin;
+}
+button {
+  flex: 1 0 110px;
+  min-width: 0;
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 6px;
+  background: var(--paper);
+  padding: 16px 8px 12px;
+  border: 1px solid var(--rule);
+  border-radius: 12px;
+  overflow-wrap: anywhere;
+}
+button:hover,
+button[aria-pressed='true'] {
+  border-color: var(--gold);
+  background: var(--champagne);
+}
+button[aria-pressed='true'] {
+  box-shadow: inset 0 0 0 1px var(--gold);
+}
+app-diamond-icon {
+  width: 56px;
+  height: 56px;
+  margin-bottom: 4px;
+}
+strong {
+  font-size: 0.94rem;
+  font-weight: 600;
+  max-width: 100%;
+}
+span {
+  font-size: 0.72rem;
+  color: var(--gold);
+}
+.inactive {
+  color: var(--muted);
+}
+@media (max-width: 700px) {
+  .row {
+    gap: 8px;
+  }
+  button {
+    flex-basis: 92px;
+    padding: 12px 6px 8px;
+  }
+  app-diamond-icon {
+    width: 42px;
+    height: 42px;
+  }
+  strong {
+    font-size: 0.82rem;
+  }
+}

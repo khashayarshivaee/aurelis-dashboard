@@ -1,0 +1,66 @@
+<header>
+  <h1>Diamond Catalog</h1>
+  <button class="action" [disabled]="busy()" (click)="open({kind:'shape'})">+ New shape</button>
+</header>
+@if (!editor() && error()) {
+<div class="notice" role="alert">
+  {{error()}} <button [disabled]="loading() || saving()" (click)="retry()">Retry loading</button>
+</div>
+} @if (loading()) {
+<p role="status">Loading catalog…</p>
+} @else if(status()) {
+<p role="status">{{status()}}</p>
+} @if (shapes().length) {
+<app-shape-selector [shapes]="shapes()" [selected]="shapeId()" [busy]="busy()" (selectShape)="select($event)" />
+} @else if(!loading() && !error()) {
+<p>No shapes yet. Create a shape to configure its weights.</p>
+}
+<div class="workspace" [class.single]="!shape()">
+  @if (shape();as selected) {
+  <div class="preview">
+    <app-diamond-preview [shape]="selected" [weight]="weight()" [maximum]="maximum()" />
+    <button class="action" [disabled]="busy()" (click)="open({kind:'shape',item:selected})">Edit shape</button>
+  </div>
+  } @if (!loading() || weights().length) {
+  <section>
+    <header>
+      <h2>Carat weights</h2>
+      <button class="action" [disabled]="busy()" (click)="open({kind:'weight'})">+ New weight</button>
+    </header>
+    @if (!weights().length) {
+    <p>No weights yet. Create a carat weight to get started.</p>
+    } @else if(shape()) {
+    <app-weight-selector
+      [weights]="weights()"
+      [selected]="weightId()"
+      [enabled]="enabled()"
+      [busy]="busy()"
+      (preview)="weightId.set($event)"
+      (toggle)="toggle($event)"
+      (edit)="open({kind:'weight',item:$event})"
+    />
+    <footer>
+      @if (dirty()) {<span>Unsaved changes</span>}
+      <button class="primary" [disabled]="busy() || !dirty()" (click)="save()">
+        {{saving()?'Saving…':'Save configuration'}}
+      </button>
+    </footer>
+    }@else{ @for (item of weights();track item.id) {
+    <div class="weight">
+      {{item.carat}} ct · {{item.is_active?'Active':'Inactive'}}
+      <button [disabled]="busy()" (click)="open({kind:'weight',item})">Edit</button>
+    </div>
+    } }
+  </section>
+  }
+</div>
+@if (editor();as entry) {
+<app-catalog-form
+  [editor]="entry"
+  [busy]="busy()"
+  [error]="error()"
+  (cancel)="editor.set(undefined);error.set('')"
+  (saveShape)="save($event)"
+  (saveWeight)="save($event)"
+/>
+}

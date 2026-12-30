@@ -1,0 +1,30 @@
+<div class="rows">
+  <div class="row labels"><span>Preview</span><span>Catalog</span><span>For shape</span><span>Order</span></div>
+  @for (weight of weights(); track weight.id) {
+    <div class="row">
+      <button class="carat" [attr.aria-pressed]="selected() === weight.id" (click)="preview.emit(weight.id)">
+        {{ weight.carat }} ct
+      </button>
+      <span [class.inactive]="!weight.is_active">{{ weight.is_active ? 'Active' : 'Inactive' }}</span>
+      <label>
+        <input
+          type="checkbox"
+          [checked]="enabled().has(weight.id)"
+          [disabled]="busy()"
+          [attr.aria-label]="'Enable ' + weight.carat + ' ct for shape'"
+          (change)="toggle.emit(weight.id)"
+        />
+        <span>{{ enabled().has(weight.id) ? 'Enabled' : 'Disabled' }}</span>
+      </label>
+      <span class="order">{{ weight.sort_order }}</span>
+      <button
+        class="edit"
+        [disabled]="busy()"
+        [attr.aria-label]="'Edit ' + weight.carat + ' ct'"
+        (click)="edit.emit(weight)"
+      >
+        Edit
+      </button>
+    </div>
+  }
+</div>

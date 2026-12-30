@@ -15,6 +15,14 @@ export const routes: Routes = [
     canActivateChild: [authGuard],
     children: [
       {
+        path: 'jewellery/diamonds',
+        title: 'Diamond Catalog · AURELIS',
+        data: { heading: 'Jewellery' },
+        canActivate: [crmGuard],
+        loadComponent: () =>
+          import('./jewellery/diamond-catalog/diamond-catalog.page').then((m) => m.DiamondCatalogPage),
+      },
+      {
         path: 'crm/follow-ups',
         title: 'Follow-ups · AURELIS',
         data: { heading: 'CRM' },
